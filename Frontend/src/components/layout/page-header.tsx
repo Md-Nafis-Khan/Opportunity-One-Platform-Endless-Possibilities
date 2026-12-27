@@ -8,6 +8,7 @@ type PageHeaderProps = {
   eyebrow?: string;
 };
 
+// The PageHeader component is a reusable header component that displays a title, an optional description, an optional action (like buttons or links), and an optional eyebrow (a small piece of text above the title). It uses Tailwind CSS classes for styling and layout.
 export function PageHeader({
   title,
   description,
