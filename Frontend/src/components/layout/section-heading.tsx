@@ -7,6 +7,7 @@ type SectionHeadingProps = {
   action?: ReactNode;
 };
 
+// The SectionHeading component is a reusable heading component that displays a title, an optional description, and an optional action (like buttons or links). It uses Tailwind CSS classes for styling and layout.
 export function SectionHeading({
   title,
   description,
