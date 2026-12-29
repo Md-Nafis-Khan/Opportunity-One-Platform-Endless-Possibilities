@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HomeArrowIcon } from "@/components/home/home-icons";
+import { FreelanceBriefsSection } from "@/components/home/freelance-briefs-section";
 import { HomeSearchCard } from "@/components/home/home-search-card";
 import { HomeStatsCard } from "@/components/home/home-stats-card";
 import { LatestJobsSection } from "@/components/home/latest-jobs-section";
@@ -9,7 +10,7 @@ import { formatBoardCount, getHomeBoardData } from "@/lib/home-stats";
 const COMMUNITY_INITIALS = ["IL", "TS", "JR", "JV", "SV"] as const;
 
 export default async function Homepage() {
-  const { stats, latestJobs } = await getHomeBoardData();
+  const { stats, latestJobs, latestBriefs } = await getHomeBoardData();
   const socialProof =
     stats.organizations === null
       ? "Free for job seekers"
@@ -19,7 +20,7 @@ export default async function Homepage() {
     <main className="flex flex-1 flex-col bg-auth-paper font-auth-body">
       <section
         aria-labelledby="home-hero-heading"
-        className="paper-grid relative isolate w-full overflow-hidden bg-auth-paper xl:min-h-241"
+        className="paper-grid relative isolate w-full overflow-hidden bg-[#10c68c04] xl:min-h-241"
       >
         <div className="relative mx-auto flex w-full max-w-295 flex-col gap-10 px-6 py-10 sm:px-10 sm:py-14 xl:flex-row xl:items-start xl:gap-20 xl:px-0 xl:pb-16 xl:pt-37.5">
           <div className="flex w-full max-w-140 flex-col gap-6">
@@ -33,7 +34,7 @@ export default async function Homepage() {
             <div className="flex flex-col items-start gap-2.5">
               <h1
                 id="home-hero-heading"
-                className="text-[38px] font-semibold leading-[1.1] tracking-[-0.02em] text-auth-ink sm:text-[52px] xl:text-[64px] xl:leading-[1.04]"
+                className="text-[38px] font-display font-semibold leading-[1.1] tracking-[-0.02em] text-auth-green sm:text-[52px] xl:text-[64px] xl:leading-[1.04]"
               >
                 <span className="block">One platform,</span>
                 <span className="block">endless</span>
@@ -114,6 +115,7 @@ export default async function Homepage() {
       </section>
 
       <LatestJobsSection jobs={latestJobs} />
+      <FreelanceBriefsSection briefs={latestBriefs} />
     </main>
   );
 }

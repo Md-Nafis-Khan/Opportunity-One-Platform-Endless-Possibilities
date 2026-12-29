@@ -25,7 +25,7 @@ export function LatestJobsSection({ jobs }: LatestJobsSectionProps) {
             </div>
             <h2
               id="latest-jobs-heading"
-              className="text-[30px] font-semibold leading-tight tracking-[-0.02em] text-auth-ink sm:text-[40px]"
+              className="text-[30px] font-display font-semibold leading-tight tracking-[-0.02em] text-auth-green sm:text-[40px]"
             >
               Latest jobs
             </h2>
