@@ -105,6 +105,12 @@ RETURNS trigger
 LANGUAGE plpgsql
 AS $$
 BEGIN
+  -- Updating the user from the auth_accounts trigger would otherwise fire
+  -- this trigger recursively and insert a duplicate credential account.
+  IF TG_OP = 'UPDATE' AND pg_trigger_depth() > 1 THEN
+    RETURN NEW;
+  END IF;
+
   IF NEW."password_hash" IS NULL THEN
     RETURN NEW;
   END IF;

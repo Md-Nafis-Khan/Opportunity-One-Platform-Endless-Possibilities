@@ -269,4 +269,14 @@
     letter-spacing: 0.1em;
     text-transform: uppercase;
   }
+
+}
+
+/* 24px paper grid behind the homepage hero. */
+.paper-grid {
+  background-image:
+    linear-gradient(to right, rgb(231 229 220 / 0.4) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(231 229 220 / 0.4) 1px, transparent 1px);
+  background-position: 0.5px 0.5px;
+  background-size: 24px 24px;
 }

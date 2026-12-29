@@ -8,7 +8,7 @@ import {
   MembershipRole,
   OrganizationMembership,
 } from "./modules/organizations/entities/organization-membership.entity";
-import { Job, JobType } from "./modules/jobs/entities/job.entity";
+import { Job, JobType, SalaryPeriod, WorkMode } from "./modules/jobs/entities/job.entity";
 import {
   ApplicationStatus,
   JobApplication,
@@ -215,6 +215,11 @@ async function runSeed() {
           "Seeking a senior backend engineer proficient in NestJS, TypeORM, PostgreSQL, and cloud deployments.",
         jobType: JobType.FULL_TIME,
         location: "Remote",
+        workMode: WorkMode.REMOTE,
+        salaryMin: "120000",
+        salaryMax: "150000",
+        currency: "BDT",
+        salaryPeriod: SalaryPeriod.MONTH,
         organizationId: org1.id,
       });
       await jobRepo.save(job1);
@@ -230,6 +235,11 @@ async function runSeed() {
           "Manage AWS/GCP cloud environments, automated Docker CI/CD pipelines, and Kubernetes infrastructure.",
         jobType: JobType.FULL_TIME,
         location: "Austin, TX",
+        workMode: WorkMode.ON_SITE,
+        salaryMin: "9000",
+        salaryMax: "11500",
+        currency: "USD",
+        salaryPeriod: SalaryPeriod.MONTH,
         organizationId: org1.id,
       });
       await jobRepo.save(job2);
@@ -245,6 +255,11 @@ async function runSeed() {
           "Build responsive and accessible web applications using React, Next.js, and modern styling libraries.",
         jobType: JobType.CONTRACT,
         location: "Remote",
+        workMode: WorkMode.REMOTE,
+        salaryMin: "80000",
+        salaryMax: null,
+        currency: "BDT",
+        salaryPeriod: SalaryPeriod.MONTH,
         organizationId: org2.id,
       });
       await jobRepo.save(job3);

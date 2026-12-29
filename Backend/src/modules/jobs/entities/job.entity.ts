@@ -20,11 +20,23 @@ export enum JobType {
   REMOTE = "REMOTE",
 }
 
-/** From the user's previous Jobs implementation. */
 export enum JobStatus {
   DRAFT = "DRAFT",
   OPEN = "OPEN",
   CLOSED = "CLOSED",
+}
+
+export enum WorkMode {
+  ON_SITE = "ON_SITE",
+  HYBRID = "HYBRID",
+  REMOTE = "REMOTE",
+}
+
+export enum SalaryPeriod {
+  HOUR = "HOUR",
+  DAY = "DAY",
+  MONTH = "MONTH",
+  YEAR = "YEAR",
 }
 
 @Entity("jobs")
@@ -32,7 +44,6 @@ export class Job {
   @PrimaryGeneratedColumn("uuid")
   id!: string;
 
-  // This project uses snake_case for Jobs (unlike the standalone prototype).
   @Column({ type: "uuid", name: "organization_id" })
   organizationId!: string;
 
@@ -57,6 +68,21 @@ export class Job {
 
   @Column({ type: "timestamptz", nullable: true })
   deadline!: Date | null;
+
+  @Column({ type: "varchar", length: 20, name: "work_mode", default: WorkMode.ON_SITE })
+  workMode!: WorkMode;
+
+  @Column({ type: "numeric", precision: 12, scale: 2, name: "salary_min", nullable: true })
+  salaryMin!: string | null;
+
+  @Column({ type: "numeric", precision: 12, scale: 2, name: "salary_max", nullable: true })
+  salaryMax!: string | null;
+
+  @Column({ type: "varchar", length: 3, default: "BDT" })
+  currency!: string;
+
+  @Column({ type: "varchar", length: 20, name: "salary_period", default: SalaryPeriod.MONTH })
+  salaryPeriod!: SalaryPeriod;
 
   @OneToMany(() => JobApplication, (application) => application.job)
   applications!: JobApplication[];

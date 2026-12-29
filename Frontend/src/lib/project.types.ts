@@ -1,3 +1,4 @@
+export type ProjectPricingType = "FIXED_PRICE" | "HOURLY";
 
 export type ProjectStatus =
   | "DRAFT"
@@ -6,17 +7,14 @@ export type ProjectStatus =
   | "COMPLETED"
   | "CLOSED";
 
-export type ProjectPricingType = "FIXED_PRICE" | "HOURLY";
+export interface ProjectSkill {
+  id: string;
+  name: string;
+}
 
 export interface ProjectClient {
   id: string;
   fullName: string;
-  image?: string | null;
-}
-
-export interface ProjectSkill {
-  id: string;
-  name: string;
 }
 
 export interface Project {
@@ -24,15 +22,15 @@ export interface Project {
   title: string;
   description: string;
   projectType: ProjectPricingType;
-  status: ProjectStatus;
   budgetMin: number;
   budgetMax: number;
   currency: string;
+  status: ProjectStatus;
   deadline?: string | null;
-  createdAt: string;
-  updatedAt?: string;
+  createdAt?: string | null;
+  updatedAt?: string | null;
+  skills: ProjectSkill[];
   client: ProjectClient;
-  skills?: ProjectSkill[];
 }
 
 export interface ProjectFilters {
@@ -40,9 +38,9 @@ export interface ProjectFilters {
   pricingType?: ProjectPricingType;
   minBudget?: number;
   maxBudget?: number;
-  page: number;
-  limit: number;
-  status: "OPEN";
+  page?: number;
+  limit?: number;
+  status?: ProjectStatus;
 }
 
 export interface PaginatedProjects {

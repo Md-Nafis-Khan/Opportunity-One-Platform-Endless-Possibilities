@@ -1,6 +1,18 @@
 import { ApiProperty, ApiPropertyOptional } from "@nestjs/swagger";
-import { IsDateString, IsEnum, IsNotEmpty, IsOptional, IsString, IsUUID, MaxLength, MinLength } from "class-validator";
-import { JobStatus, JobType } from "../entities/job.entity";
+import {
+  IsDateString,
+  IsEnum,
+  IsNotEmpty,
+  IsNumber,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+  Min,
+  MinLength,
+} from "class-validator";
+import { JobStatus, JobType, SalaryPeriod, WorkMode } from "../entities/job.entity";
 
 export class CreateJobDto {
   @ApiProperty({ description: "UUID of the employer's organization" })
@@ -37,4 +49,32 @@ export class CreateJobDto {
   @IsOptional()
   @IsDateString()
   deadline?: string;
+
+  @ApiPropertyOptional({ enum: WorkMode, default: WorkMode.ON_SITE })
+  @IsOptional()
+  @IsEnum(WorkMode)
+  workMode?: WorkMode;
+
+  @ApiPropertyOptional({ example: 70000 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  salaryMin?: number;
+
+  @ApiPropertyOptional({ example: 90000 })
+  @IsOptional()
+  @IsNumber()
+  @Min(0)
+  salaryMax?: number;
+
+  @ApiPropertyOptional({ example: "BDT", default: "BDT" })
+  @IsOptional()
+  @IsString()
+  @Matches(/^[A-Za-z]{3}$/)
+  currency?: string;
+
+  @ApiPropertyOptional({ enum: SalaryPeriod, default: SalaryPeriod.MONTH })
+  @IsOptional()
+  @IsEnum(SalaryPeriod)
+  salaryPeriod?: SalaryPeriod;
 }
