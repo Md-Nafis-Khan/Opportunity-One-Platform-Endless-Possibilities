@@ -69,6 +69,60 @@ export function HomeChevronIcon({ className }: HomeIconProps) {
   );
 }
 
+export function HomeClockIcon({ className }: HomeIconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 12 12"
+      fill="none"
+      className={className}
+    >
+      <circle
+        cx="6"
+        cy="6"
+        r="4.75"
+        stroke="currentColor"
+        strokeWidth="1.1"
+      />
+      <path
+        d="M6 3.5V6L7.8 7.2"
+        stroke="currentColor"
+        strokeWidth="1.1"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
+export function HomeCalendarIcon({ className }: HomeIconProps) {
+  return (
+    <svg
+      aria-hidden="true"
+      focusable="false"
+      viewBox="0 0 14 14"
+      fill="none"
+      className={className}
+    >
+      <rect
+        x="1.75"
+        y="3"
+        width="10.5"
+        height="9.25"
+        rx="1.25"
+        stroke="currentColor"
+        strokeWidth="1.25"
+      />
+      <path
+        d="M1.75 6.25H12.25M4.5 1.75V4.25M9.5 1.75V4.25"
+        stroke="currentColor"
+        strokeWidth="1.25"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
+
 export function HomeAmberDotIcon({ className }: HomeIconProps) {
   return (
     <svg
