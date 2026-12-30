@@ -3,17 +3,63 @@ import type {
   PaginatedProjects,
   Project,
   ProjectFilters,
+  ProjectSkill,
 } from "@/lib/project.types";
 
 const API_BASE_URL =
   process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:5001/api";
+
+interface BackendProjectSkill {
+  skill?: {
+    id: string;
+    name: string;
+  };
+}
+
+interface BackendProject extends Omit<Project, "budgetMin" | "budgetMax" | "skills"> {
+  budgetMin: number | string | null;
+  budgetMax: number | string | null;
+  projectSkills?: BackendProjectSkill[];
+}
+
+interface BackendPaginatedProjects {
+  data: BackendProject[];
+  meta: {
+    page: number;
+    limit: number;
+    total: number;
+    totalPages: number;
+  };
+}
+
+function normalizeBudget(value: number | string | null): number | null {
+  if (value === null || value === undefined || value === "") {
+    return null;
+  }
+
+  const parsed = Number(value);
+
+  return Number.isFinite(parsed) ? parsed : null;
+}
+
+function normalizeProject(project: BackendProject): Project {
+  const skills: ProjectSkill[] = (project.projectSkills ?? [])
+    .flatMap((item) => (item.skill ? [item.skill] : []));
+
+  return {
+    ...project,
+    budgetMin: normalizeBudget(project.budgetMin),
+    budgetMax: normalizeBudget(project.budgetMax),
+    skills,
+  };
+}
 
 export async function getProjects(
   filters: ProjectFilters,
 ): Promise<PaginatedProjects> {
   const params = new URLSearchParams();
 
-  params.set("status", "OPEN");
+  params.set("status", filters.status);
   params.set("page", String(filters.page));
   params.set("limit", String(filters.limit));
 
@@ -50,7 +96,16 @@ export async function getProjects(
     );
   }
 
-  return (await response.json()) as PaginatedProjects;
+  const result =
+    (await response.json()) as BackendPaginatedProjects;
+
+  return {
+    data: result.data.map(normalizeProject),
+    total: result.meta.total,
+    page: result.meta.page,
+    limit: result.meta.limit,
+    totalPages: result.meta.totalPages,
+  };
 }
 
 export async function getProjectById(id: string): Promise<Project> {
@@ -71,5 +126,7 @@ export async function getProjectById(id: string): Promise<Project> {
     );
   }
 
-  return (await response.json()) as Project;
+  const result = (await response.json()) as BackendProject;
+
+  return normalizeProject(result);
 }
