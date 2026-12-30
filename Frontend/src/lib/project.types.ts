@@ -25,8 +25,8 @@ export interface Project {
   description: string;
   projectType: ProjectPricingType;
   status: ProjectStatus;
-  budgetMin: number;
-  budgetMax: number;
+  budgetMin: number | null;
+  budgetMax: number | null;
   currency: string;
   deadline?: string | null;
   createdAt: string;
