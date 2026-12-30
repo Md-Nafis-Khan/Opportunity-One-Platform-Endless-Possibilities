@@ -29,6 +29,15 @@ export interface ProjectQuery {
   page?: string;
   limit?: string;
   status?: string;
+  category?: string;
+}
+
+function slugifyCategory(value: string): string {
+  return value
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
 @Injectable()
@@ -137,6 +146,41 @@ export class ProjectsService {
   }
 
   // 2. GET ALL PROJECTS
+  // LIVE CATEGORY COUNTS FOR HOMEPAGE / FILTERS
+  async getCategories() {
+    const [rows, total] = await Promise.all([
+      this.dataSource
+        .getRepository(Skill)
+        .createQueryBuilder("skill")
+        .leftJoin("skill.projectSkills", "projectSkill")
+        .leftJoin(
+          "projectSkill.project",
+          "openProject",
+          "openProject.status = :status",
+          { status: ProjectStatus.OPEN },
+        )
+        .select("skill.category", "category")
+        .addSelect("COUNT(DISTINCT openProject.id)", "count")
+        .where("skill.category IS NOT NULL AND TRIM(skill.category) <> ''")
+        .groupBy("skill.category")
+        .orderBy("COUNT(DISTINCT openProject.id)", "DESC")
+        .addOrderBy("skill.category", "ASC")
+        .getRawMany<{ category: string; count: string }>(),
+      this.dataSource.getRepository(Project).count({
+        where: { status: ProjectStatus.OPEN },
+      }),
+    ]);
+
+    return {
+      total,
+      categories: rows.map((row) => ({
+        key: slugifyCategory(row.category),
+        label: row.category.trim(),
+        count: Number(row.count) || 0,
+      })),
+    };
+  }
+
   async findAll(query: ProjectQuery) {
     const page = query.page === undefined ? 1 : Number(query.page);
     const limit = query.limit === undefined ? 10 : Number(query.limit);
@@ -172,6 +216,34 @@ export class ProjectsService {
       queryBuilder.andWhere("project.status = :status", {
         status: query.status,
       });
+    }
+
+    if (query.category?.trim()) {
+      const requested = slugifyCategory(query.category);
+      const available = await this.dataSource
+        .getRepository(Skill)
+        .createQueryBuilder("skill")
+        .select("DISTINCT skill.category", "category")
+        .where("skill.category IS NOT NULL AND TRIM(skill.category) <> ''")
+        .getRawMany<{ category: string }>();
+
+      const matched = available.find(
+        (row) => slugifyCategory(row.category) === requested,
+      );
+
+      if (!matched) {
+        throw new BadRequestException("Invalid project category");
+      }
+
+      queryBuilder.andWhere(
+        `EXISTS (
+          SELECT 1 FROM project_skills ps_category
+          INNER JOIN skills s_category ON s_category.id = ps_category.skill_id
+          WHERE ps_category.project_id = project.id
+            AND LOWER(s_category.category) = LOWER(:category)
+        )`,
+        { category: matched.category.trim() },
+      );
     }
 
     if (query.pricingType !== undefined) {

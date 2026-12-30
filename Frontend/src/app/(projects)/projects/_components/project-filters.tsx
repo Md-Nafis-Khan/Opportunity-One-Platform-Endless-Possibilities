@@ -4,23 +4,27 @@
 import { useState } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import type {
+  ProjectCategoryOption,
   ProjectFilters,
   ProjectPricingType,
 } from "@/lib/project.types";
 
 interface ProjectFiltersProps {
   initialFilters: ProjectFilters;
+  categories: ProjectCategoryOption[];
   onApply: (filters: ProjectFilters) => void;
 }
 
 export default function ProjectFiltersPanel({
   initialFilters,
+  categories,
   onApply,
 }: ProjectFiltersProps) {
   const [q, setQ] = useState(initialFilters.q ?? "");
   const [pricingType, setPricingType] = useState<
     ProjectPricingType | ""
   >(initialFilters.pricingType ?? "");
+  const [category, setCategory] = useState(initialFilters.category ?? "");
   const [minBudget, setMinBudget] = useState(
     initialFilters.minBudget?.toString() ?? "",
   );
@@ -35,6 +39,7 @@ export default function ProjectFiltersPanel({
       ...initialFilters,
       q: q.trim() || undefined,
       pricingType: pricingType || undefined,
+      category: category || undefined,
       minBudget: minBudget === "" ? undefined : Number(minBudget),
       maxBudget: maxBudget === "" ? undefined : Number(maxBudget),
       page: 1,
@@ -45,6 +50,7 @@ export default function ProjectFiltersPanel({
   function handleReset() {
     setQ("");
     setPricingType("");
+    setCategory("");
     setMinBudget("");
     setMaxBudget("");
 
@@ -75,7 +81,7 @@ export default function ProjectFiltersPanel({
         </button>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-5">
         <div className="xl:col-span-2">
           <label
             htmlFor="project-search"
@@ -117,6 +123,29 @@ export default function ProjectFiltersPanel({
             <option value="">All pricing types</option>
             <option value="FIXED_PRICE">Fixed price</option>
             <option value="HOURLY">Hourly</option>
+          </select>
+        </div>
+
+        <div>
+          <label
+            htmlFor="project-category"
+            className="mb-2 block text-sm font-medium text-foreground"
+          >
+            Category
+          </label>
+
+          <select
+            id="project-category"
+            value={category}
+            onChange={(event) => setCategory(event.target.value)}
+            className="h-11 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary"
+          >
+            <option value="">All categories</option>
+            {categories.map((option) => (
+              <option key={option.key} value={option.key}>
+                {option.label}
+              </option>
+            ))}
           </select>
         </div>
 

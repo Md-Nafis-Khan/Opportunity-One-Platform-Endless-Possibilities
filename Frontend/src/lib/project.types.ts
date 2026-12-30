@@ -33,9 +33,21 @@ export interface Project {
   client: ProjectClient;
 }
 
+export interface ProjectCategoryOption {
+  key: string;
+  label: string;
+  count: number;
+}
+
+export interface ProjectCategoriesResponse {
+  total: number;
+  categories: ProjectCategoryOption[];
+}
+
 export interface ProjectFilters {
   q?: string;
   pricingType?: ProjectPricingType;
+  category?: string;
   minBudget?: number;
   maxBudget?: number;
   page?: number;

@@ -20,21 +20,16 @@ export type JobSummary = {
   deadline: string | null;
 };
 
-export type BriefSummary = {
-  id: string;
-  title: string;
-  projectType: string | null;
-  budgetMin: number | null;
-  budgetMax: number | null;
-  currency: string | null;
-  deadline: string | null;
-  skills: string[];
+export type BrowseCategory = {
+  key: string;
+  label: string;
+  count: number;
 };
 
 export type HomeBoardData = {
   stats: HomeBoardStats;
   latestJobs: JobSummary[] | null;
-  latestBriefs: BriefSummary[] | null;
+  categories: BrowseCategory[] | null;
 };
 
 const API_BASE_URL = (
@@ -44,7 +39,6 @@ const API_BASE_URL = (
 const API_PREFIX = /\/api$/i.test(API_BASE_URL) ? "" : "/api";
 
 const LATEST_JOB_LIMIT = 6;
-const LATEST_BRIEF_LIMIT = 3;
 
 type ApiJob = {
   id?: unknown;
@@ -62,15 +56,10 @@ type ApiJob = {
   organization?: { name?: unknown } | null;
 };
 
-type ApiProject = {
-  id?: unknown;
-  title?: unknown;
-  projectType?: unknown;
-  budgetMin?: unknown;
-  budgetMax?: unknown;
-  currency?: unknown;
-  deadline?: unknown;
-  projectSkills?: unknown;
+type ApiCategory = {
+  key?: unknown;
+  label?: unknown;
+  count?: unknown;
 };
 
 function parseCount(value: unknown): number | null {
@@ -157,41 +146,15 @@ function parseJob(value: unknown): JobSummary | null {
   };
 }
 
-function parseSkills(value: unknown): string[] {
-  if (!Array.isArray(value)) return [];
-  const names: string[] = [];
-
-  for (const entry of value) {
-    if (typeof entry !== "object" || entry === null) continue;
-    const skill = (entry as { skill?: unknown }).skill;
-    if (typeof skill !== "object" || skill === null) continue;
-    const name = (skill as { name?: unknown }).name;
-    if (typeof name !== "string" || !name.trim()) continue;
-    const trimmed = name.trim();
-    if (!names.includes(trimmed)) names.push(trimmed);
-  }
-
-  return names;
-}
-
-function parseBrief(value: unknown): BriefSummary | null {
+function parseCategory(value: unknown): BrowseCategory | null {
   if (typeof value !== "object" || value === null) return null;
-  const project = value as ApiProject;
+  const category = value as ApiCategory;
+  const key = parseOptionalText(category.key);
+  const label = parseOptionalText(category.label);
+  const count = parseCount(category.count);
 
-  if (typeof project.id !== "string" || typeof project.title !== "string") {
-    return null;
-  }
-
-  return {
-    id: project.id,
-    title: project.title,
-    projectType: parseOptionalText(project.projectType),
-    budgetMin: parseAmount(project.budgetMin),
-    budgetMax: parseAmount(project.budgetMax),
-    currency: parseOptionalText(project.currency),
-    deadline: parseDate(project.deadline),
-    skills: parseSkills(project.projectSkills),
-  };
+  if (!key || !label || count === null) return null;
+  return { key, label, count };
 }
 
 async function fetchJson(path: string): Promise<unknown | null> {
@@ -220,32 +183,46 @@ function parseLatestJobs(body: unknown): JobSummary[] | null {
   return (jobs as JobSummary[]).slice(0, LATEST_JOB_LIMIT);
 }
 
-function parseLatestBriefs(body: unknown): BriefSummary[] | null {
+type CategoryPayload = {
+  total: number;
+  categories: BrowseCategory[];
+};
+
+function parseCategories(body: unknown): CategoryPayload | null {
   if (typeof body !== "object" || body === null) return null;
-  const data = (body as Record<string, unknown>).data;
-  if (!Array.isArray(data)) return null;
+  const record = body as Record<string, unknown>;
+  const payload =
+    typeof record.data === "object" && record.data !== null
+      ? (record.data as Record<string, unknown>)
+      : record;
 
-  const briefs = data.map(parseBrief);
-  if (briefs.some((brief) => brief === null)) return null;
+  const total = parseCount(payload.total);
+  const rawCategories = payload.categories;
+  if (total === null || !Array.isArray(rawCategories)) return null;
 
-  return (briefs as BriefSummary[]).slice(0, LATEST_BRIEF_LIMIT);
+  const categories = rawCategories.map(parseCategory);
+  if (categories.some((category) => category === null)) return null;
+
+  return { total, categories: categories as BrowseCategory[] };
 }
 
 export async function getHomeBoardData(): Promise<HomeBoardData> {
-  const [jobsBody, projectsBody, organizationsBody] = await Promise.all([
+  const [jobsBody, categoriesBody, organizationsBody] = await Promise.all([
     fetchJson(`/jobs?page=1&limit=${LATEST_JOB_LIMIT}`),
-    fetchJson(`/projects?page=1&limit=${LATEST_BRIEF_LIMIT}&status=OPEN`),
+    fetchJson("/projects/categories"),
     fetchJson("/organizations?page=1&limit=1"),
   ]);
+
+  const categories = categoriesBody ? parseCategories(categoriesBody) : null;
 
   return {
     stats: {
       openJobs: jobsBody ? readTotal(jobsBody) : null,
-      openBriefs: readTotal(projectsBody),
+      openBriefs: categories ? categories.total : null,
       organizations: readTotal(organizationsBody),
     },
     latestJobs: jobsBody ? parseLatestJobs(jobsBody) : null,
-    latestBriefs: projectsBody ? parseLatestBriefs(projectsBody) : null,
+    categories: categories ? categories.categories : null,
   };
 }
 

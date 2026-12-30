@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { HomeArrowIcon } from "@/components/home/home-icons";
-import { FreelanceBriefsSection } from "@/components/home/freelance-briefs-section";
+import { BrowseByCategorySection } from "@/components/home/browse-by-category-section";
 import { HomeSearchCard } from "@/components/home/home-search-card";
 import { HomeStatsCard } from "@/components/home/home-stats-card";
 import { LatestJobsSection } from "@/components/home/latest-jobs-section";
@@ -10,7 +10,7 @@ import { formatBoardCount, getHomeBoardData } from "@/lib/home-stats";
 const COMMUNITY_INITIALS = ["IL", "TS", "JR", "JV", "SV"] as const;
 
 export default async function Homepage() {
-  const { stats, latestJobs, latestBriefs } = await getHomeBoardData();
+  const { stats, latestJobs, categories } = await getHomeBoardData();
   const socialProof =
     stats.organizations === null
       ? "Free for job seekers"
@@ -115,7 +115,7 @@ export default async function Homepage() {
       </section>
 
       <LatestJobsSection jobs={latestJobs} />
-      <FreelanceBriefsSection briefs={latestBriefs} />
+      <BrowseByCategorySection categories={categories} />
     </main>
   );
 }

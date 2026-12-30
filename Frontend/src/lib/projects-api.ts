@@ -1,6 +1,7 @@
 import type {
   PaginatedProjects,
   Project,
+  ProjectCategoryOption,
   ProjectFilters,
   ProjectPricingType,
   ProjectStatus,
@@ -95,6 +96,7 @@ export async function getProjects(
 
   if (filters.q) params.set("q", filters.q);
   if (filters.pricingType) params.set("pricingType", filters.pricingType);
+  if (filters.category) params.set("category", filters.category);
   if (filters.minBudget !== undefined) {
     params.set("minBudget", String(filters.minBudget));
   }
@@ -140,4 +142,32 @@ export async function getProjects(
   );
 
   return { data, total, page, limit, totalPages };
+}
+
+export async function getProjectCategories(): Promise<ProjectCategoryOption[]> {
+  const response = await fetch(
+    `${API_BASE_URL}${API_PREFIX}/projects/categories`,
+    { headers: { Accept: "application/json" } },
+  );
+
+  if (!response.ok) return [];
+
+  const body = (await response.json()) as unknown;
+  const payload =
+    typeof body === "object" && body !== null && "data" in body
+      ? (body as { data: unknown }).data
+      : body;
+
+  if (typeof payload !== "object" || payload === null) return [];
+  const rawCategories = (payload as { categories?: unknown }).categories;
+  if (!Array.isArray(rawCategories)) return [];
+
+  return rawCategories.filter(
+    (item): item is ProjectCategoryOption =>
+      typeof item === "object" &&
+      item !== null &&
+      typeof (item as ProjectCategoryOption).key === "string" &&
+      typeof (item as ProjectCategoryOption).label === "string" &&
+      typeof (item as ProjectCategoryOption).count === "number",
+  );
 }
