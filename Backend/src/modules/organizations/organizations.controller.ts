@@ -23,6 +23,12 @@ export class OrganizationsController {
         return this.organizationsService.findAll(parseInt(page), parseInt(limit));
     }
 
+    @Get('board')
+    @ApiOperation({ summary: "Get organizations with live open role counts for the homepage board" })
+    findBoard(@Query('limit') limit: string = '8'){
+        return this.organizationsService.findBoard(parseInt(limit, 10));
+    }
+
     @Post()
     @UseGuards(JwtGuard) 
     @ApiBearerAuth()

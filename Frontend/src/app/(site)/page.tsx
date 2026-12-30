@@ -2,15 +2,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { HomeArrowIcon } from "@/components/home/home-icons";
 import { BrowseByCategorySection } from "@/components/home/browse-by-category-section";
+import { FaqSection } from "@/components/home/faq-section";
 import { HomeSearchCard } from "@/components/home/home-search-card";
 import { HomeStatsCard } from "@/components/home/home-stats-card";
+import { HowItWorksSection } from "@/components/home/how-it-works-section";
 import { LatestJobsSection } from "@/components/home/latest-jobs-section";
+import { OrganizationsOnBoardSection } from "@/components/home/organizations-on-board-section";
 import { formatBoardCount, getHomeBoardData } from "@/lib/home-stats";
 
 const COMMUNITY_INITIALS = ["IL", "TS", "JR", "JV", "SV"] as const;
 
 export default async function Homepage() {
-  const { stats, latestJobs, categories } = await getHomeBoardData();
+  const { stats, latestJobs, categories, organizations } =
+    await getHomeBoardData();
   const socialProof =
     stats.organizations === null
       ? "Free for job seekers"
@@ -116,6 +120,9 @@ export default async function Homepage() {
 
       <LatestJobsSection jobs={latestJobs} />
       <BrowseByCategorySection categories={categories} />
+      <OrganizationsOnBoardSection organizations={organizations} />
+      <HowItWorksSection />
+      <FaqSection />
     </main>
   );
 }
