@@ -1,7 +1,7 @@
-
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+
 import ProjectFiltersPanel from "./_components/project-filters";
 import ProjectList from "./_components/project-list";
 import ProjectPagination from "./_components/project-pagination";
@@ -9,19 +9,17 @@ import ProjectPagination from "./_components/project-pagination";
 import { getProjects } from "@/lib/projects-api";
 import type {
   PaginatedProjects,
-  ProjectFilters as ProjectFiltersType,
+  ProjectFilters,
 } from "@/lib/project.types";
 
-const DEFAULT_FILTERS: ProjectFiltersType = {
+const initialFilters: ProjectFilters = {
   page: 1,
   limit: 10,
   status: "OPEN",
 };
 
 export default function ProjectsPage() {
-  const [filters, setFilters] =
-    useState<ProjectFiltersType>(DEFAULT_FILTERS);
-
+  const [filters, setFilters] = useState<ProjectFilters>(initialFilters);
   const [result, setResult] = useState<PaginatedProjects>({
     data: [],
     total: 0,
@@ -29,32 +27,13 @@ export default function ProjectsPage() {
     limit: 10,
     totalPages: 0,
   });
-
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-
-  const fetchProjects = useCallback(async () => {
-    setLoading(true);
-    setError(null);
-
-    try {
-      const response = await getProjects(filters);
-      setResult(response);
-    } catch (err) {
-      setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load projects. Please try again.",
-      );
-    } finally {
-      setLoading(false);
-    }
-  }, [filters]);
 
   useEffect(() => {
     let active = true;
 
-    async function load() {
+    async function loadProjects() {
       setLoading(true);
       setError(null);
 
@@ -79,61 +58,48 @@ export default function ProjectsPage() {
       }
     }
 
-    void load();
+    void loadProjects();
 
     return () => {
       active = false;
     };
   }, [filters]);
 
-  function handleApplyFilters(nextFilters: ProjectFiltersType) {
-    setFilters(nextFilters);
-  }
-
-  function handlePageChange(nextPage: number) {
+  function handlePageChange(page: number) {
     setFilters((current) => ({
       ...current,
-      page: nextPage,
+      page,
     }));
   }
 
   return (
-    <main className="min-h-screen bg-background">
-      <section className="border-b border-border bg-white">
-        <div className="mx-auto max-w-7xl px-4 py-12 sm:px-6 lg:px-8">
-          <p className="text-sm font-semibold uppercase tracking-wider text-primary">
-            Opportunity Marketplace
-          </p>
+    <main className="mx-auto w-full max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
+      <header className="mb-8">
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          Explore projects
+        </h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Discover available projects and find opportunities that match your
+          skills.
+        </p>
+      </header>
 
-          <h1 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Explore projects
-          </h1>
-
-          <p className="mt-3 max-w-2xl text-base leading-7 text-muted-foreground">
-            Discover freelance opportunities, find projects that match
-            your skills, and turn your expertise into meaningful work.
-          </p>
-        </div>
-      </section>
-
-      <section className="mx-auto max-w-7xl space-y-8 px-4 py-10 sm:px-6 lg:px-8">
+      <div className="space-y-6">
         <ProjectFiltersPanel
           initialFilters={filters}
-          onApply={handleApplyFilters}
+          onApply={setFilters}
         />
 
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h2 className="text-xl font-semibold text-foreground">
-              Available projects
-            </h2>
+          <h2 className="text-lg font-semibold text-foreground">
+            Available projects
+          </h2>
 
-            <p className="mt-1 text-sm text-muted-foreground">
-              {loading
-                ? "Loading projects..."
-                : `${result.total} projects available`}
+          {!loading && !error && (
+            <p className="text-sm text-muted-foreground">
+              {result.total} {result.total === 1 ? "project" : "projects"} found
             </p>
-          </div>
+          )}
         </div>
 
         <ProjectList
@@ -142,14 +108,14 @@ export default function ProjectsPage() {
           error={error}
         />
 
-        {!loading && !error && (
+        {!loading && !error && result.totalPages > 1 && (
           <ProjectPagination
             page={result.page}
             totalPages={result.totalPages}
             onPageChange={handlePageChange}
           />
         )}
-      </section>
+      </div>
     </main>
   );
 }

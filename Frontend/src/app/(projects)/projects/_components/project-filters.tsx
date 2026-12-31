@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { RotateCcw, Search } from "lucide-react";
 import type {
   ProjectFilters,
@@ -27,16 +26,42 @@ export default function ProjectFiltersPanel({
   const [maxBudget, setMaxBudget] = useState(
     initialFilters.maxBudget?.toString() ?? "",
   );
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
+
+    const parsedMinBudget =
+      minBudget === "" ? undefined : Number(minBudget);
+    const parsedMaxBudget =
+      maxBudget === "" ? undefined : Number(maxBudget);
+
+    if (
+      (parsedMinBudget !== undefined &&
+        (!Number.isFinite(parsedMinBudget) || parsedMinBudget < 0)) ||
+      (parsedMaxBudget !== undefined &&
+        (!Number.isFinite(parsedMaxBudget) || parsedMaxBudget < 0))
+    ) {
+      setError("Budget values must be valid non-negative numbers.");
+      return;
+    }
+
+    if (
+      parsedMinBudget !== undefined &&
+      parsedMaxBudget !== undefined &&
+      parsedMinBudget > parsedMaxBudget
+    ) {
+      setError("Minimum budget cannot exceed maximum budget.");
+      return;
+    }
 
     onApply({
       ...initialFilters,
       q: q.trim() || undefined,
       pricingType: pricingType || undefined,
-      minBudget: minBudget === "" ? undefined : Number(minBudget),
-      maxBudget: maxBudget === "" ? undefined : Number(maxBudget),
+      minBudget: parsedMinBudget,
+      maxBudget: parsedMaxBudget,
       page: 1,
       status: "OPEN",
     });
@@ -47,6 +72,7 @@ export default function ProjectFiltersPanel({
     setPricingType("");
     setMinBudget("");
     setMaxBudget("");
+    setError(null);
 
     onApply({
       page: 1,
@@ -129,6 +155,7 @@ export default function ProjectFiltersPanel({
             <input
               type="number"
               min="0"
+              step="0.01"
               value={minBudget}
               onChange={(event) => setMinBudget(event.target.value)}
               placeholder="Min"
@@ -141,6 +168,7 @@ export default function ProjectFiltersPanel({
             <input
               type="number"
               min="0"
+              step="0.01"
               value={maxBudget}
               onChange={(event) => setMaxBudget(event.target.value)}
               placeholder="Max"
@@ -150,6 +178,12 @@ export default function ProjectFiltersPanel({
           </div>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       <div className="mt-5 flex justify-end">
         <button
