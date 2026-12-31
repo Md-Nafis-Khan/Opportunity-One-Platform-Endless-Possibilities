@@ -7,8 +7,9 @@ import {
   useState,
 } from "react";
 import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
+import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { AuthServiceInstance } from "@/Resources/Auth/Services/AuthServices";
 import { SignupBrand } from "@/components/auth/signup-brand";
 import {
   ArrowRightIcon,
@@ -280,23 +281,20 @@ export function SignupForm() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await authClient.signUp.email({
-        name: parsed.data.fullName,
+      await AuthServiceInstance.register({
+        fullName: parsed.data.fullName,
         email: parsed.data.email,
         password: parsed.data.password,
         role: parsed.data.role,
       });
 
-      if (error) {
-        setErrors({ form: signupErrorMessage(error) });
-        setIsSubmitting(false);
-        return;
-      }
-
       window.location.assign(new URL("/", window.location.origin).toString());
-    } catch {
+    } catch (error) {
       setErrors({
-        form: "Unable to connect. Check your connection and try again.",
+        form: signupErrorMessage({
+          status: getApiErrorStatus(error),
+          message: getApiErrorMessage(error),
+        }),
       });
       setIsSubmitting(false);
     }

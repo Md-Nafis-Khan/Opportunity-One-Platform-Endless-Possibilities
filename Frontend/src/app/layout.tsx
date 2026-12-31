@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import PublicLayout from "@/app/PublicLayout/Layout";
 import Navbar from "@/components/Navbar";
 import { Suspense } from "react";
 
@@ -22,12 +23,13 @@ export default function RootLayout({
   return (
     <html lang="en" className="h-full antialiased">
       <body className="flex min-h-full flex-col">
-  
-      <Suspense fallback={<div className="h-[72px] bg-nav-green lg:h-24" />}>
-        <Navbar />
-      </Suspense>
-        {children}
-        </body>
+        <PublicLayout>
+          <Suspense fallback={<div className="h-[72px] bg-nav-green lg:h-24" />}>
+            <Navbar />
+          </Suspense>
+          {children}
+        </PublicLayout>
+      </body>
     </html>
   );
 }

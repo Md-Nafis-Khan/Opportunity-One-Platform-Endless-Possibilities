@@ -13,6 +13,8 @@ import { formatBoardCount, getHomeBoardData } from "@/lib/home-stats";
 
 const COMMUNITY_INITIALS = ["IL", "TS", "JR", "JV", "SV"] as const;
 
+export const instant = false;
+
 export default async function Homepage() {
   const { stats, latestJobs, categories, organizations } =
     await getHomeBoardData();
