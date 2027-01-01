@@ -1,8 +1,8 @@
-
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { RotateCcw, Search } from "lucide-react";
+
 import type {
   ProjectCategoryOption,
   ProjectFilters,
@@ -24,24 +24,52 @@ export default function ProjectFiltersPanel({
   const [pricingType, setPricingType] = useState<
     ProjectPricingType | ""
   >(initialFilters.pricingType ?? "");
-  const [category, setCategory] = useState(initialFilters.category ?? "");
+  const [category, setCategory] = useState(
+    initialFilters.category ?? "",
+  );
   const [minBudget, setMinBudget] = useState(
     initialFilters.minBudget?.toString() ?? "",
   );
   const [maxBudget, setMaxBudget] = useState(
     initialFilters.maxBudget?.toString() ?? "",
   );
+  const [error, setError] = useState<string | null>(null);
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    setError(null);
+
+    const parsedMinBudget =
+      minBudget === "" ? undefined : Number(minBudget);
+    const parsedMaxBudget =
+      maxBudget === "" ? undefined : Number(maxBudget);
+
+    if (
+      (parsedMinBudget !== undefined &&
+        (!Number.isFinite(parsedMinBudget) || parsedMinBudget < 0)) ||
+      (parsedMaxBudget !== undefined &&
+        (!Number.isFinite(parsedMaxBudget) || parsedMaxBudget < 0))
+    ) {
+      setError("Budget values must be valid non-negative numbers.");
+      return;
+    }
+
+    if (
+      parsedMinBudget !== undefined &&
+      parsedMaxBudget !== undefined &&
+      parsedMinBudget > parsedMaxBudget
+    ) {
+      setError("Minimum budget cannot exceed maximum budget.");
+      return;
+    }
 
     onApply({
       ...initialFilters,
       q: q.trim() || undefined,
       pricingType: pricingType || undefined,
       category: category || undefined,
-      minBudget: minBudget === "" ? undefined : Number(minBudget),
-      maxBudget: maxBudget === "" ? undefined : Number(maxBudget),
+      minBudget: parsedMinBudget,
+      maxBudget: parsedMaxBudget,
       page: 1,
       status: "OPEN",
     });
@@ -53,6 +81,7 @@ export default function ProjectFiltersPanel({
     setCategory("");
     setMinBudget("");
     setMaxBudget("");
+    setError(null);
 
     onApply({
       page: 1,
@@ -116,7 +145,9 @@ export default function ProjectFiltersPanel({
             id="pricing-type"
             value={pricingType}
             onChange={(event) =>
-              setPricingType(event.target.value as ProjectPricingType | "")
+              setPricingType(
+                event.target.value as ProjectPricingType | "",
+              )
             }
             className="h-11 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary"
           >
@@ -158,6 +189,7 @@ export default function ProjectFiltersPanel({
             <input
               type="number"
               min="0"
+              step="0.01"
               value={minBudget}
               onChange={(event) => setMinBudget(event.target.value)}
               placeholder="Min"
@@ -170,6 +202,7 @@ export default function ProjectFiltersPanel({
             <input
               type="number"
               min="0"
+              step="0.01"
               value={maxBudget}
               onChange={(event) => setMaxBudget(event.target.value)}
               placeholder="Max"
@@ -179,6 +212,12 @@ export default function ProjectFiltersPanel({
           </div>
         </div>
       </div>
+
+      {error && (
+        <p role="alert" className="mt-4 text-sm text-destructive">
+          {error}
+        </p>
+      )}
 
       <div className="mt-5 flex justify-end">
         <button
