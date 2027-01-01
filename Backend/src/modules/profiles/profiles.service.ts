@@ -8,6 +8,8 @@ import {
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 
+import { User } from "@/modules/users/entities/user.entity";
+
 import { ProfessionalProfile } from "./entities/professional-profile.entity";
 import { CreateProfileDto } from "./dto/create-profile.dto";
 import { UpdateProfileDto } from "./dto/update-profile.dto";
@@ -35,6 +37,9 @@ export class ProfilesService {
 
     @InjectRepository(PortfolioItem)
     private readonly portfolioItemRepository: Repository<PortfolioItem>,
+
+    @InjectRepository(User)
+    private readonly userRepository: Repository<User>,
 
   ) {}
 
@@ -415,6 +420,112 @@ export class ProfilesService {
     await this.portfolioItemRepository.remove(portfolioItem);
 
     return { message: "Portfolio item deleted successfully." };
+  }
+
+  /**
+   * Public professional profile. Explicitly whitelists public fields so
+   * private account/contact data (email, resume URL, isActive) is never exposed.
+   * A missing profile is returned as `profile: null` for an existing active user.
+   */
+  async findPublicProfile(userId: string) {
+    const user = await this.userRepository.findOne({
+      where: { id: userId, isActive: true },
+    });
+
+    if (!user) {
+      throw new NotFoundException("User not found.");
+    }
+
+    const publicUser = {
+      id: user.id,
+      fullName: user.fullName,
+      role: user.role,
+    };
+
+    const profile = await this.profileRepository.findOne({
+      where: { user: { id: userId } },
+      relations: {
+        experiences: true,
+        educations: true,
+        portfolioItems: true,
+        profileSkills: {
+          skill: true,
+        },
+      },
+    });
+
+    if (!profile) {
+      return { user: publicUser, profile: null };
+    }
+
+    const experiences = [...(profile.experiences ?? [])]
+      .sort(
+        (a, b) =>
+          b.startDate.localeCompare(a.startDate) ||
+          b.createdAt.getTime() - a.createdAt.getTime(),
+      )
+      .map((experience) => ({
+        id: experience.id,
+        organization: experience.organization,
+        jobTitle: experience.jobTitle,
+        employmentType: experience.employmentType,
+        location: experience.location,
+        startDate: experience.startDate,
+        endDate: experience.endDate,
+        isCurrent: experience.isCurrent,
+        description: experience.description,
+      }));
+
+    const educations = [...(profile.educations ?? [])]
+      .sort(
+        (a, b) =>
+          (b.startDate ?? "").localeCompare(a.startDate ?? "") ||
+          b.createdAt.getTime() - a.createdAt.getTime(),
+      )
+      .map((education) => ({
+        id: education.id,
+        institution: education.institution,
+        degree: education.degree,
+        fieldOfStudy: education.fieldOfStudy,
+        startDate: education.startDate,
+        endDate: education.endDate,
+        grade: education.grade,
+        description: education.description,
+      }));
+
+    const portfolioItems = [...(profile.portfolioItems ?? [])]
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .map((item) => ({
+        id: item.id,
+        title: item.title,
+        description: item.description,
+        projectUrl: item.projectUrl,
+        repositoryUrl: item.repositoryUrl,
+        technologies: item.technologies,
+      }));
+
+    const skills = [...(profile.profileSkills ?? [])]
+      .filter((profileSkill) => Boolean(profileSkill.skill))
+      .sort((a, b) => a.skill.name.localeCompare(b.skill.name))
+      .map((profileSkill) => ({
+        name: profileSkill.skill.name,
+        category: profileSkill.skill.category,
+        proficiency: profileSkill.proficiency,
+      }));
+
+    return {
+      user: publicUser,
+      profile: {
+        id: profile.id,
+        headline: profile.headline,
+        bio: profile.bio,
+        location: profile.location,
+        experiences,
+        educations,
+        portfolioItems,
+        skills,
+      },
+    };
   }
 
 }

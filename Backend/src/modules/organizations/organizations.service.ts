@@ -1,7 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Organization } from "./entities/organization.entity";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 import {
   MembershipRole,
   OrganizationMembership,
@@ -329,6 +329,25 @@ export class OrganizationsService {
     }
 
     return verificationRequest;
+  }
+
+  /** Active organization owner user IDs, usable inside an existing transaction. */
+  async getActiveOwnerIds(
+    orgId: string,
+    manager?: EntityManager,
+  ): Promise<string[]> {
+    const repository = (manager ?? this.dataSource.manager).getRepository(
+      OrganizationMembership,
+    );
+    const owners = await repository.find({
+      where: {
+        organizationId: orgId,
+        role: MembershipRole.OWNER,
+        user: { isActive: true },
+      },
+      relations: { user: true },
+    });
+    return [...new Set(owners.map((owner) => owner.userId))];
   }
 
   async isOrgOwner(userId: string, orgId: string): Promise<boolean> {

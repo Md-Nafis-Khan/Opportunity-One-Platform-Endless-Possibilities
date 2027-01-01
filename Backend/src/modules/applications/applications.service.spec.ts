@@ -4,6 +4,7 @@ import { getRepositoryToken } from "@nestjs/typeorm";
 import { DataSource } from "typeorm";
 import { Role } from "../../common/enums/role.enum";
 import { OrganizationsService } from "../organizations/organizations.service";
+import { NotificationsService } from "../notifications/notifications.service";
 import { Job, JobStatus } from "../jobs/entities/job.entity";
 import { ApplicationsService } from "./applications.service";
 import { JobApplication, ApplicationStatus } from "./entities/job-application.entity";
@@ -18,6 +19,7 @@ describe("ApplicationsService integration behavior", () => {
   let appRepo: any;
   let historyRepo: any;
   let orgs: any;
+  let notifications: any;
   let dataSource: any;
   let builder: any;
 
@@ -40,13 +42,21 @@ describe("ApplicationsService integration behavior", () => {
       getRepository: jest.fn((entity) => entity === JobApplication ? appRepo : entity === Job ? jobRepo : historyRepo),
     };
     dataSource = { transaction: jest.fn((cb) => cb(manager)) };
-    orgs = { isOrgOwner: jest.fn().mockResolvedValue(true) };
+    orgs = {
+      isOrgOwner: jest.fn().mockResolvedValue(true),
+      getActiveOwnerIds: jest.fn().mockResolvedValue([]),
+    };
+    notifications = {
+      create: jest.fn().mockResolvedValue(null),
+      createMany: jest.fn().mockResolvedValue(undefined),
+    };
     const moduleRef = await Test.createTestingModule({ providers: [
       ApplicationsService,
       { provide: getRepositoryToken(JobApplication), useValue: appRepo },
       { provide: getRepositoryToken(Job), useValue: jobRepo },
       { provide: OrganizationsService, useValue: orgs },
       { provide: DataSource, useValue: dataSource },
+      { provide: NotificationsService, useValue: notifications },
     ] }).compile();
     service = moduleRef.get(ApplicationsService);
   });

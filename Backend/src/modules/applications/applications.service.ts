@@ -6,6 +6,11 @@ import { DataSource, EntityManager, Repository } from "typeorm";
 import { AuthUser } from "../../common/interfaces/auth-user.interface";
 import { Role } from "../../common/enums/role.enum";
 import { OrganizationsService } from "../organizations/organizations.service";
+import { NotificationsService } from "../notifications/notifications.service";
+import {
+  NotificationReferenceType,
+  NotificationType,
+} from "../notifications/entities/notification.entity";
 import { Job, JobStatus } from "../jobs/entities/job.entity";
 import { CreateApplicationDto } from "./dto/create-application.dto";
 import { QueryApplicationDto } from "./dto/query-application.dto";
@@ -20,6 +25,7 @@ export class ApplicationsService {
     @InjectRepository(Job) private readonly jobs: Repository<Job>,
     private readonly organizationsService: OrganizationsService,
     private readonly dataSource: DataSource,
+    private readonly notificationsService: NotificationsService,
   ) {}
 
   private async requireOwner(orgId: string, user: AuthUser): Promise<void> {
@@ -59,6 +65,21 @@ export class ApplicationsService {
           applicationId: app.id, fromStatus: null, toStatus: ApplicationStatus.PENDING,
           changedBy: user.id, note: "Application submitted",
         });
+        const ownerIds = await this.organizationsService.getActiveOwnerIds(
+          job.organizationId,
+          manager,
+        );
+        await this.notificationsService.createMany(
+          ownerIds.map((ownerId) => ({
+            userId: ownerId,
+            type: NotificationType.APPLICATION_SUBMITTED,
+            referenceType: NotificationReferenceType.APPLICATION,
+            title: "New job application",
+            body: `A candidate applied to "${job.title}".`,
+            referenceId: app.id,
+          })),
+          manager,
+        );
         return app;
       });
     } catch (error: unknown) {
@@ -127,6 +148,17 @@ export class ApplicationsService {
         applicationId: app.id, fromStatus: previous, toStatus: dto.status,
         changedBy: user.id, note: dto.note ?? null,
       });
+      await this.notificationsService.create(
+        {
+          userId: app.applicantId,
+          type: NotificationType.APPLICATION_STATUS_CHANGED,
+          referenceType: NotificationReferenceType.APPLICATION,
+          title: "Application status updated",
+          body: `Your application for "${job.title}" is now ${dto.status}.`,
+          referenceId: app.id,
+        },
+        manager,
+      );
       return app;
     });
   }
@@ -147,6 +179,24 @@ export class ApplicationsService {
         applicationId: app.id, fromStatus: previous, toStatus: ApplicationStatus.WITHDRAWN,
         changedBy: user.id, note: "Applicant withdrew",
       });
+      const job = await manager.getRepository(Job).findOneBy({ id: app.jobId });
+      if (job) {
+        const ownerIds = await this.organizationsService.getActiveOwnerIds(
+          job.organizationId,
+          manager,
+        );
+        await this.notificationsService.createMany(
+          ownerIds.map((ownerId) => ({
+            userId: ownerId,
+            type: NotificationType.APPLICATION_STATUS_CHANGED,
+            referenceType: NotificationReferenceType.APPLICATION,
+            title: "Application withdrawn",
+            body: `A candidate withdrew their application for "${job.title}".`,
+            referenceId: app.id,
+          })),
+          manager,
+        );
+      }
       return { id: app.id, status: app.status, message: "Application withdrawn" };
     });
   }

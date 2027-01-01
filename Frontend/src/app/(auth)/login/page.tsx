@@ -105,7 +105,7 @@ export default function LoginPage() {
           />
           <AuthLogo
             tone="light"
-            className="absolute left-6 top-[22px] z-10"
+            className="absolute left-6 top-5.5 z-10"
           />
         </div>
 
@@ -114,7 +114,7 @@ export default function LoginPage() {
         </div>
 
         <div className="-mt-6 flex w-full flex-1 flex-col items-center rounded-t-[24px] bg-auth-paper px-6 pb-10 pt-6 lg:mt-0 lg:flex-none lg:rounded-none lg:px-0 lg:pb-0 lg:pt-0">
-          <div className="w-full max-w-[400px]">
+          <div className="w-full max-w-100">
             <LoginForm />
           </div>
         </div>

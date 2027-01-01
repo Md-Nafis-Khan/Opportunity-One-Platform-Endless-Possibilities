@@ -5,9 +5,14 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
-import { DataSource, Repository } from "typeorm";
+import { DataSource, EntityManager, Repository } from "typeorm";
 
 import { AuthUser } from "@/common/interfaces/auth-user.interface";
+import { NotificationsService } from "@/modules/notifications/notifications.service";
+import {
+  NotificationReferenceType,
+  NotificationType,
+} from "@/modules/notifications/entities/notification.entity";
 import { Role } from "@/common/enums/role.enum";
 
 import { Engagement, EngagementStatus } from "./entities/engagement.entity";
@@ -31,7 +36,35 @@ export class EngagementsService {
     private readonly reviews: Repository<Review>,
 
     private readonly dataSource: DataSource,
+    private readonly notificationsService: NotificationsService,
   ) {}
+
+  private otherParticipantId(engagement: Engagement, actorId: string): string {
+    return engagement.clientUserId === actorId
+      ? engagement.freelancerUserId
+      : engagement.clientUserId;
+  }
+
+  private async notifyOtherParticipant(
+    engagement: Engagement,
+    actorId: string,
+    type: NotificationType,
+    title: string,
+    body: string,
+    manager?: EntityManager,
+  ): Promise<void> {
+    await this.notificationsService.create(
+      {
+        userId: this.otherParticipantId(engagement, actorId),
+        type,
+        referenceType: NotificationReferenceType.ENGAGEMENT,
+        title,
+        body,
+        referenceId: engagement.id,
+      },
+      manager,
+    );
+  }
 
   private assertParticipant(
     engagement: Engagement,
@@ -106,7 +139,15 @@ export class EngagementsService {
     }
 
     engagement.agreedTerms = dto.agreedTerms ?? null;
-    return this.engagements.save(engagement);
+    const saved = await this.engagements.save(engagement);
+    await this.notifyOtherParticipant(
+      saved,
+      user.id,
+      NotificationType.SYSTEM,
+      "Engagement terms updated",
+      "The agreed terms for your engagement were updated.",
+    );
+    return saved;
   }
 
   async addMilestone(
@@ -131,7 +172,15 @@ export class EngagementsService {
       submittedAt: null,
       completedAt: null,
     });
-    return this.milestones.save(milestone);
+    const saved = await this.milestones.save(milestone);
+    await this.notifyOtherParticipant(
+      engagement,
+      user.id,
+      NotificationType.MILESTONE_UPDATED,
+      "New milestone added",
+      `Milestone "${saved.title}" was added to your engagement.`,
+    );
+    return saved;
   }
 
   async updateMilestone(
@@ -157,7 +206,22 @@ export class EngagementsService {
       milestone.completedAt = new Date();
     }
 
-    return this.milestones.save(milestone);
+    const saved = await this.milestones.save(milestone);
+    if (
+      dto.status === MilestoneStatus.SUBMITTED ||
+      dto.status === MilestoneStatus.DONE
+    ) {
+      await this.notifyOtherParticipant(
+        engagement,
+        user.id,
+        NotificationType.MILESTONE_UPDATED,
+        dto.status === MilestoneStatus.SUBMITTED
+          ? "Milestone submitted"
+          : "Milestone completed",
+        `Milestone "${saved.title}" is now ${saved.status}.`,
+      );
+    }
+    return saved;
   }
 
   async removeMilestone(id: string, user: AuthUser) {
@@ -187,7 +251,16 @@ export class EngagementsService {
 
       engagement.status = EngagementStatus.COMPLETED;
       engagement.completedAt = new Date();
-      return repository.save(engagement);
+      const saved = await repository.save(engagement);
+      await this.notifyOtherParticipant(
+        saved,
+        user.id,
+        NotificationType.ENGAGEMENT_COMPLETED,
+        "Engagement completed",
+        "An engagement you participated in was marked complete.",
+        manager,
+      );
+      return saved;
     });
   }
 
@@ -221,7 +294,16 @@ export class EngagementsService {
     });
 
     try {
-      return await this.reviews.save(review);
+      const saved = await this.reviews.save(review);
+      await this.notificationsService.create({
+        userId: revieweeUserId,
+        type: NotificationType.REVIEW_RECEIVED,
+        referenceType: NotificationReferenceType.ENGAGEMENT,
+        title: "Review received",
+        body: `You received a ${dto.rating}/5 review.`,
+        referenceId: engagement.id,
+      });
+      return saved;
     } catch (error: unknown) {
       const pgError = error as { code?: string; driverError?: { code?: string } };
       if (pgError.code === "23505" || pgError.driverError?.code === "23505") {

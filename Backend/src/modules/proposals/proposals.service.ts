@@ -24,12 +24,20 @@ import { ProposalStatus } from "./enums/proposal-status.enum";
 import { ProjectStatus } from "@/modules/projects/enums/project-status.enum";
 import { Role } from "@/common/enums/role.enum";
 import { AuthUser } from "@/common/interfaces/auth-user.interface";
+import { NotificationsService } from "@/modules/notifications/notifications.service";
+import {
+  NotificationReferenceType,
+  NotificationType,
+} from "@/modules/notifications/entities/notification.entity";
 
 
 
 @Injectable()
 export class ProposalsService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly notificationsService: NotificationsService,
+  ) {}
   private async recordStatusChange(
   manager: EntityManager,
   proposal: Proposal,
@@ -294,6 +302,18 @@ export class ProposalsService {
         "Proposal submitted",
       );
 
+      await this.notificationsService.create(
+        {
+          userId: project.client.id,
+          type: NotificationType.PROPOSAL_SUBMITTED,
+          referenceType: NotificationReferenceType.PROPOSAL,
+          title: "New proposal received",
+          body: `${freelancer.fullName} submitted a proposal for "${project.title}".`,
+          referenceId: savedProposal.id,
+        },
+        manager,
+      );
+
       const result = await this.getProposalOrFail(
         savedProposal.id,
         manager,
@@ -425,6 +445,18 @@ export class ProposalsService {
         "Proposal withdrawn by freelancer",
       );
 
+      await this.notificationsService.create(
+        {
+          userId: proposal.project.client.id,
+          type: NotificationType.PROPOSAL_STATUS_CHANGED,
+          referenceType: NotificationReferenceType.PROPOSAL,
+          title: "Proposal withdrawn",
+          body: `${proposal.freelancer.fullName} withdrew their proposal for "${proposal.project.title}".`,
+          referenceId: proposal.id,
+        },
+        manager,
+      );
+
       const result = await this.getProposalOrFail(
         proposalId,
         manager,
@@ -493,7 +525,7 @@ export class ProposalsService {
       await manager.getRepository(Project).save(project);
 
       // ADDED (before: no engagement was created on acceptance)
-      await manager.getRepository(Engagement).save(
+      const engagement = await manager.getRepository(Engagement).save(
         manager.getRepository(Engagement).create({
           project,
           proposalId: proposal.id,
@@ -506,6 +538,27 @@ export class ProposalsService {
         }),
       );
 
+      await this.notificationsService.createMany(
+        [
+          {
+            userId: proposal.freelancer.id,
+            type: NotificationType.PROPOSAL_STATUS_CHANGED,
+            referenceType: NotificationReferenceType.PROPOSAL,
+            title: "Proposal accepted",
+            body: `Your proposal for "${project.title}" was accepted.`,
+            referenceId: proposal.id,
+          },
+          {
+            userId: proposal.freelancer.id,
+            type: NotificationType.ENGAGEMENT_CREATED,
+            referenceType: NotificationReferenceType.ENGAGEMENT,
+            title: "Engagement started",
+            body: `Your engagement for "${project.title}" is now active.`,
+            referenceId: engagement.id,
+          },
+        ],
+        manager,
+      );
 
       const result = await this.getProposalOrFail(
         proposalId,
@@ -561,6 +614,18 @@ export class ProposalsService {
         ProposalStatus.SUBMITTED,
         ProposalStatus.DECLINED,
         "Proposal declined by project owner",
+      );
+
+      await this.notificationsService.create(
+        {
+          userId: proposal.freelancer.id,
+          type: NotificationType.PROPOSAL_STATUS_CHANGED,
+          referenceType: NotificationReferenceType.PROPOSAL,
+          title: "Proposal declined",
+          body: `Your proposal for "${proposal.project.title}" was declined.`,
+          referenceId: proposal.id,
+        },
+        manager,
       );
 
       const result = await this.getProposalOrFail(

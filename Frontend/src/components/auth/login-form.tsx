@@ -152,10 +152,10 @@ export function LoginForm() {
   return (
     <div className="flex w-full flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="font-auth-display text-[32px] font-medium leading-[42px] text-auth-green lg:text-[36px] lg:leading-[46px]">
+        <h1 className="font-auth-display text-[32px] font-medium leading-10.5 text-auth-green lg:text-[36px] lg:leading-11.5">
           Welcome back
         </h1>
-        <p className="text-[15px] leading-[23px] text-auth-muted lg:text-[16px] lg:leading-[26px]">
+        <p className="text-[15px] leading-5.75 text-auth-muted lg:text-[16px] lg:leading-[26px]">
           Log in to find jobs, apply and send proposals.
         </p>
       </div>
