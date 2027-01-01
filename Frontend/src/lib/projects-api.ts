@@ -14,10 +14,11 @@ interface BackendProjectSkill {
   skill?: {
     id: string;
     name: string;
-  };
+  } | null;
 }
 
-interface BackendProject extends Omit<Project, "budgetMin" | "budgetMax" | "skills"> {
+interface BackendProject
+  extends Omit<Project, "budgetMin" | "budgetMax" | "skills"> {
   budgetMin: number | string | null;
   budgetMax: number | string | null;
   projectSkills?: BackendProjectSkill[];
@@ -33,7 +34,14 @@ interface BackendPaginatedProjects {
   };
 }
 
-function normalizeBudget(value: number | string | null): number | null {
+interface BackendCategoriesResponse {
+  total: number;
+  categories: ProjectCategoryOption[];
+}
+
+function normalizeBudget(
+  value: number | string | null | undefined,
+): number | null {
   if (value === null || value === undefined || value === "") {
     return null;
   }
@@ -44,8 +52,9 @@ function normalizeBudget(value: number | string | null): number | null {
 }
 
 function normalizeProject(project: BackendProject): Project {
-  const skills: ProjectSkill[] = (project.projectSkills ?? [])
-    .flatMap((item) => (item.skill ? [item.skill] : []));
+  const skills: ProjectSkill[] = (project.projectSkills ?? []).flatMap(
+    (item) => (item.skill ? [item.skill] : []),
+  );
 
   return {
     ...project,
@@ -60,9 +69,9 @@ export async function getProjects(
 ): Promise<PaginatedProjects> {
   const params = new URLSearchParams();
 
-  params.set("status", filters.status);
   params.set("page", String(filters.page));
   params.set("limit", String(filters.limit));
+  params.set("status", filters.status);
 
   if (filters.q?.trim()) {
     params.set("q", filters.q.trim());
@@ -72,9 +81,10 @@ export async function getProjects(
     params.set("pricingType", filters.pricingType);
   }
 
-  if (filters.q) params.set("q", filters.q);
-  if (filters.pricingType) params.set("pricingType", filters.pricingType);
-  if (filters.category) params.set("category", filters.category);
+  if (filters.category?.trim()) {
+    params.set("category", filters.category.trim());
+  }
+
   if (filters.minBudget !== undefined) {
     params.set("minBudget", String(filters.minBudget));
   }
@@ -135,30 +145,52 @@ export async function getProjectById(id: string): Promise<Project> {
   return normalizeProject(result);
 }
 
-export async function getProjectCategories(): Promise<ProjectCategoryOption[]> {
+export async function getProjectCategories(): Promise<
+  ProjectCategoryOption[]
+> {
   const response = await fetch(
-    `${API_BASE_URL}${API_PREFIX}/projects/categories`,
-    { headers: { Accept: "application/json" } },
+    `${API_BASE_URL}/projects/categories`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+      },
+      cache: "no-store",
+    },
   );
 
-  if (!response.ok) return [];
+  if (!response.ok) {
+    return [];
+  }
 
   const body = (await response.json()) as unknown;
+
+  // Support both direct responses and data-wrapped responses.
   const payload =
     typeof body === "object" && body !== null && "data" in body
       ? (body as { data: unknown }).data
       : body;
 
-  if (typeof payload !== "object" || payload === null) return [];
-  const rawCategories = (payload as { categories?: unknown }).categories;
-  if (!Array.isArray(rawCategories)) return [];
+  if (
+    typeof payload !== "object" ||
+    payload === null ||
+    !("categories" in payload)
+  ) {
+    return [];
+  }
 
-  return rawCategories.filter(
+  const categories = (payload as BackendCategoriesResponse).categories;
+
+  if (!Array.isArray(categories)) {
+    return [];
+  }
+
+  return categories.filter(
     (item): item is ProjectCategoryOption =>
       typeof item === "object" &&
       item !== null &&
-      typeof (item as ProjectCategoryOption).key === "string" &&
-      typeof (item as ProjectCategoryOption).label === "string" &&
-      typeof (item as ProjectCategoryOption).count === "number",
+      typeof item.key === "string" &&
+      typeof item.label === "string" &&
+      typeof item.count === "number",
   );
 }

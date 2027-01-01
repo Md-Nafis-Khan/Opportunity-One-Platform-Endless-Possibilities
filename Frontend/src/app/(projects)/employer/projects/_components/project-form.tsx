@@ -38,7 +38,10 @@ function getInitialFormData(project?: Project): ProjectFormData {
   };
 }
 
-async function getErrorMessage(response: Response, fallback: string) {
+async function getErrorMessage(
+  response: Response,
+  fallback: string,
+): Promise<string> {
   const data = await response.json().catch(() => null);
 
   const message = Array.isArray(data?.message)
@@ -84,8 +87,16 @@ export function ProjectForm({
 
     const title = formData.title.trim();
     const description = formData.description.trim();
-    const budgetMin = Number(formData.budgetMin);
-    const budgetMax = Number(formData.budgetMax);
+
+    const budgetMin =
+      formData.budgetMin.trim() === ""
+        ? null
+        : Number(formData.budgetMin);
+
+    const budgetMax =
+      formData.budgetMax.trim() === ""
+        ? null
+        : Number(formData.budgetMax);
 
     if (!title || !description) {
       setError("Please provide a project title and description.");
@@ -98,23 +109,27 @@ export function ProjectForm({
     }
 
     if (description.length < 20) {
-      setError("The project description must contain at least 20 characters.");
+      setError(
+        "The project description must contain at least 20 characters.",
+      );
       return;
     }
 
     if (
-      formData.budgetMin.trim() === "" ||
-      formData.budgetMax.trim() === "" ||
-      !Number.isFinite(budgetMin) ||
-      !Number.isFinite(budgetMax) ||
-      budgetMin < 0 ||
-      budgetMax < 0
+      (budgetMin !== null &&
+        (!Number.isFinite(budgetMin) || budgetMin < 0)) ||
+      (budgetMax !== null &&
+        (!Number.isFinite(budgetMax) || budgetMax < 0))
     ) {
-      setError("Please enter valid minimum and maximum budget amounts.");
+      setError("Please enter valid non-negative budget amounts.");
       return;
     }
 
-    if (budgetMin > budgetMax) {
+    if (
+      budgetMin !== null &&
+      budgetMax !== null &&
+      budgetMin > budgetMax
+    ) {
       setError("The minimum budget cannot exceed the maximum budget.");
       return;
     }
@@ -337,12 +352,11 @@ export function ProjectForm({
               type="number"
               min="0"
               step="0.01"
-              required
               value={formData.budgetMin}
               onChange={(event) =>
                 updateField("budgetMin", event.target.value)
               }
-              placeholder="1000"
+              placeholder="Optional"
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary"
             />
           </div>
@@ -360,12 +374,11 @@ export function ProjectForm({
               type="number"
               min="0"
               step="0.01"
-              required
               value={formData.budgetMax}
               onChange={(event) =>
                 updateField("budgetMax", event.target.value)
               }
-              placeholder="5000"
+              placeholder="Optional"
               className="w-full rounded-lg border border-input bg-background px-4 py-3 text-sm outline-none transition focus:border-primary"
             />
           </div>

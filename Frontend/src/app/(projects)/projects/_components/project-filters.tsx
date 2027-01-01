@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { RotateCcw, Search } from "lucide-react";
+
 import type {
   ProjectCategoryOption,
   ProjectFilters,
@@ -23,7 +24,9 @@ export default function ProjectFiltersPanel({
   const [pricingType, setPricingType] = useState<
     ProjectPricingType | ""
   >(initialFilters.pricingType ?? "");
-  const [category, setCategory] = useState(initialFilters.category ?? "");
+  const [category, setCategory] = useState(
+    initialFilters.category ?? "",
+  );
   const [minBudget, setMinBudget] = useState(
     initialFilters.minBudget?.toString() ?? "",
   );
@@ -64,11 +67,9 @@ export default function ProjectFiltersPanel({
       ...initialFilters,
       q: q.trim() || undefined,
       pricingType: pricingType || undefined,
+      category: category || undefined,
       minBudget: parsedMinBudget,
       maxBudget: parsedMaxBudget,
-      category: category || undefined,
-      minBudget: minBudget === "" ? undefined : Number(minBudget),
-      maxBudget: maxBudget === "" ? undefined : Number(maxBudget),
       page: 1,
       status: "OPEN",
     });
@@ -144,7 +145,9 @@ export default function ProjectFiltersPanel({
             id="pricing-type"
             value={pricingType}
             onChange={(event) =>
-              setPricingType(event.target.value as ProjectPricingType | "")
+              setPricingType(
+                event.target.value as ProjectPricingType | "",
+              )
             }
             className="h-11 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary"
           >
