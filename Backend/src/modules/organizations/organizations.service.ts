@@ -15,6 +15,7 @@ import {
 } from "./entities/organization-verification-request.entity";
 import { User } from "../users/entities/user.entity";
 import { UsersService } from "../users/users.service";
+import { Job, JobStatus } from "../jobs/entities/job.entity";
 import { Role } from "@/src/common/enums/role.enum";
 
 @Injectable()
@@ -60,6 +61,46 @@ export class OrganizationsService {
       order: { createdAt: "DESC" },
     });
     return { data, total, page, limit };
+  }
+
+  async findBoard(limit: number = 8) {
+    const safeLimit = Number.isFinite(limit)
+      ? Math.min(Math.max(Math.trunc(limit), 1), 24)
+      : 8;
+
+    const rows = await this.orgRepository
+      .createQueryBuilder("organization")
+      .leftJoin(
+        Job,
+        "job",
+        "job.organizationId = organization.id AND job.status = :status AND (job.deadline IS NULL OR job.deadline > NOW())",
+        { status: JobStatus.OPEN },
+      )
+      .select("organization.id", "id")
+      .addSelect("organization.name", "name")
+      .addSelect("organization.logo", "logo")
+      .addSelect("organization.industry", "industry")
+      .addSelect("organization.isVerified", "isVerified")
+      .addSelect("COUNT(job.id)", "openRoles")
+      .groupBy("organization.id")
+      .orderBy("COUNT(job.id)", "DESC")
+      .addOrderBy("organization.name", "ASC")
+      .limit(safeLimit)
+      .getRawMany();
+
+    const total = await this.orgRepository.count();
+
+    return {
+      total,
+      data: rows.map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        logo: row.logo === null ? null : String(row.logo),
+        industry: row.industry === null ? null : String(row.industry),
+        isVerified: Boolean(row.isVerified),
+        openRoles: Number(row.openRoles) || 0,
+      })),
+    };
   }
 
   async findOne(id: string) {

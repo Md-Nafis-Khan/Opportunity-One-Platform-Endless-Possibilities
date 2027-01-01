@@ -35,6 +35,12 @@ export class ProjectsController {
     return this.projectsService.findAll(query);
   }
 
+  // PUBLIC: Skill categories with live open-brief counts
+  @Get("categories")
+  getCategories() {
+    return this.projectsService.getCategories();
+  }
+
   // PUBLIC: Get project details
   @Get(":id")
   findOne(@Param("id") id: string) {

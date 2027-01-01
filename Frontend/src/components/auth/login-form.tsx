@@ -8,8 +8,9 @@ import {
   type FormEvent,
 } from "react";
 import { z } from "zod";
-import { authClient } from "@/lib/auth-client";
+import { getApiErrorStatus } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
+import { AuthServiceInstance } from "@/Resources/Auth/Services/AuthServices";
 import {
   ArrowRightIcon,
   CheckIcon,
@@ -134,22 +135,15 @@ export function LoginForm() {
     setIsSubmitting(true);
 
     try {
-      const { error } = await authClient.signIn.email({
+      await AuthServiceInstance.login({
         email: parsed.data.email,
         password: parsed.data.password,
-        rememberMe: parsed.data.remember,
       });
 
-      if (error) {
-        setErrors({ form: loginErrorMessage(error) });
-        setIsSubmitting(false);
-        return;
-      }
-
       window.location.assign(safeNextPath());
-    } catch {
+    } catch (error) {
       setErrors({
-        form: "Unable to connect. Check your connection and try again.",
+        form: loginErrorMessage({ status: getApiErrorStatus(error) }),
       });
       setIsSubmitting(false);
     }

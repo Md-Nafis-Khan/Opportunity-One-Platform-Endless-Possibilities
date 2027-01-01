@@ -10,8 +10,8 @@ import {
   LogOutIcon,
   MenuIcon,
 } from "@/components/layout/navbar-icons";
+import { logout as clearAuthSession } from "@/helpers/authHelper";
 import { roleLabel, type SessionUser } from "@/lib/account";
-import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 
 const NAV_LINKS = [
@@ -95,15 +95,12 @@ export function NavbarShell({ user }: NavbarShellProps) {
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
-  const [logoutError, setLogoutError] = useState<string | null>(null);
   const [lastPathname, setLastPathname] = useState(pathname);
 
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     setAccountOpen(false);
     setMobileOpen(false);
-    setLogoutError(null);
   }
 
   useEffect(() => {
@@ -154,19 +151,9 @@ export function NavbarShell({ user }: NavbarShellProps) {
     setMobileOpen(false);
   }
 
-  async function handleLogout() {
-    if (isLoggingOut) return;
-    setIsLoggingOut(true);
-    setLogoutError(null);
-
-    try {
-      const { error } = await authClient.signOut();
-      if (error) throw new Error(error.message);
-      window.location.replace("/");
-    } catch {
-      setLogoutError("We couldn't sign you out. Please try again.");
-      setIsLoggingOut(false);
-    }
+  function handleLogout() {
+    clearAuthSession();
+    window.location.replace("/");
   }
 
   const role = user ? roleLabel(user.role) : null;
@@ -211,10 +198,7 @@ export function NavbarShell({ user }: NavbarShellProps) {
                   aria-haspopup="menu"
                   aria-expanded={accountOpen}
                   aria-controls="account-menu"
-                  onClick={() => {
-                    setAccountOpen((open) => !open);
-                    setLogoutError(null);
-                  }}
+                  onClick={() => setAccountOpen((open) => !open)}
                   className="flex h-11 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] pl-1.5 pr-3 text-left text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nav-amber"
                 >
                   <Avatar user={user} />
@@ -262,21 +246,11 @@ export function NavbarShell({ user }: NavbarShellProps) {
                       type="button"
                       role="menuitem"
                       onClick={handleLogout}
-                      disabled={isLoggingOut}
-                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium leading-5 text-auth-ink transition-colors hover:bg-[#fdf2f1] hover:text-auth-danger focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-auth-danger disabled:cursor-wait disabled:opacity-60"
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2.5 text-left text-sm font-medium leading-5 text-auth-ink transition-colors hover:bg-[#fdf2f1] hover:text-auth-danger focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-auth-danger"
                     >
                       <LogOutIcon className="size-4 shrink-0" />
-                      {isLoggingOut ? "Signing out…" : "Sign out"}
+                      Sign out
                     </button>
-
-                    {logoutError && (
-                      <p
-                        role="alert"
-                        className="px-3 pb-1 pt-1.5 text-xs leading-4 text-auth-danger"
-                      >
-                        {logoutError}
-                      </p>
-                    )}
                   </div>
                 )}
               </div>
@@ -307,7 +281,6 @@ export function NavbarShell({ user }: NavbarShellProps) {
             onClick={() => {
               setMobileOpen((open) => !open);
               setAccountOpen(false);
-              setLogoutError(null);
             }}
             className="-mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:hidden"
           >
@@ -378,21 +351,11 @@ export function NavbarShell({ user }: NavbarShellProps) {
                 <button
                   type="button"
                   onClick={handleLogout}
-                  disabled={isLoggingOut}
-                  className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 text-[15px] font-semibold leading-[22px] text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white disabled:cursor-wait disabled:opacity-60"
+                  className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 text-[15px] font-semibold leading-[22px] text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <LogOutIcon className="size-4 shrink-0" />
-                  {isLoggingOut ? "Signing out…" : "Sign out"}
+                  Sign out
                 </button>
-
-                {logoutError && (
-                  <p
-                    role="alert"
-                    className="mt-2 text-center text-xs leading-4 text-[#ffc9c4]"
-                  >
-                    {logoutError}
-                  </p>
-                )}
               </>
             ) : (
               <div className="mt-5 flex flex-col gap-3">

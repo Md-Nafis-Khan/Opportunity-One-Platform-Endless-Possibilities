@@ -2,37 +2,27 @@
 
 ### 1. Configure the environment
 
-Copy `.env.example` to `.env.local` and set:
+Copy `.env.example` to `.env.local` (or `.env` for local development):
 
 ```env
-DATABASE_URL=postgresql://postgres:<password>@localhost:5432/opportunity
-BETTER_AUTH_SECRET=<random 32+ character secret>
-BETTER_AUTH_URL=http://localhost:3000
+API_BASE_URL=http://localhost:5001
+NEXT_PUBLIC_API_BASE_URL=http://localhost:5001
 ```
 
-`DATABASE_URL` points to the same PostgreSQL database used by the NestJS backend.
-Generate `BETTER_AUTH_SECRET` with:
+`API_BASE_URL` is used by the Next.js server for `/api/*` rewrites to the NestJS backend. `NEXT_PUBLIC_API_BASE_URL` is used for direct browser requests to the backend.
 
-```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('base64url'))"
-```
-
-### 2. Install and migrate
+### 2. Install dependencies
 
 ```bash
 pnpm install
-pnpm auth:migrate
 ```
 
-`auth:migrate` is idempotent. It creates Better Auth's tables, maps its user
-model onto the existing `users` table, and copies existing password hashes so
-existing accounts keep working.
+### 3. Run the backend and frontend
 
-### 3. Run the app
+Start the NestJS backend on port `5001`, then:
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Authentication runs through
-Better Auth at `/api/auth/*`; the login page is at `/login`.
+Open [http://localhost:3000](http://localhost:3000). Authentication runs through NestJS JWT endpoints at `/api/auth/login` and `/api/auth/register`; the login page is at `/login`.
