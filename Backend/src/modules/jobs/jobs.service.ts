@@ -10,7 +10,7 @@ import { Brackets, DataSource, Repository } from "typeorm";
 import { AuthUser } from "../../common/interfaces/auth-user.interface";
 import { Role } from "../../common/enums/role.enum";
 import { OrganizationsService } from "../organizations/organizations.service";
-import { Job, JobStatus } from "./entities/job.entity";
+import { Job, JobStatus, JobType, SalaryPeriod, WorkMode } from "./entities/job.entity";
 import { CreateJobDto } from "./dto/create-job.dto";
 import { UpdateJobDto } from "./dto/update-job.dto";
 import { QueryJobDto } from "./dto/query-job.dto";
@@ -38,9 +38,29 @@ export class JobsService {
     }
   }
 
+  private inferWorkMode(jobType: JobType, location?: string | null): WorkMode {
+    if (jobType === JobType.REMOTE || /remote/i.test(location ?? "")) {
+      return WorkMode.REMOTE;
+    }
+    return WorkMode.ON_SITE;
+  }
+
+  private validateCompensation(min?: number, max?: number): void {
+    if (min !== undefined && max !== undefined && min > max) {
+      throw new BadRequestException("Minimum salary cannot exceed maximum salary");
+    }
+  }
+
+  private toOptionalNumber(value: unknown): number | undefined {
+    if (value === null || value === undefined || value === "") return undefined;
+    const parsed = Number(value);
+    return Number.isFinite(parsed) ? parsed : undefined;
+  }
+
   async create(dto: CreateJobDto, actor: AuthUser): Promise<Job> {
     await this.requireOwner(dto.organizationId, actor);
     this.validateDeadline(dto.deadline);
+    this.validateCompensation(dto.salaryMin, dto.salaryMax);
     if (dto.status === JobStatus.CLOSED) {
       throw new BadRequestException("A newly created job cannot be CLOSED");
     }
@@ -52,6 +72,11 @@ export class JobsService {
       location: dto.location,
       status: dto.status ?? JobStatus.OPEN,
       deadline: dto.deadline ? new Date(dto.deadline) : null,
+      workMode: dto.workMode ?? this.inferWorkMode(dto.jobType, dto.location),
+      salaryMin: dto.salaryMin !== undefined ? String(dto.salaryMin) : null,
+      salaryMax: dto.salaryMax !== undefined ? String(dto.salaryMax) : null,
+      currency: dto.currency?.toUpperCase() ?? "BDT",
+      salaryPeriod: dto.salaryPeriod ?? SalaryPeriod.MONTH,
     });
     return this.jobsRepository.save(job);
   }
@@ -110,7 +135,17 @@ export class JobsService {
     const job = await this.ownedJob(id, actor);
     if (job.status === JobStatus.CLOSED) throw new ConflictException("Closed jobs cannot be edited");
     this.validateDeadline(dto.deadline);
-    Object.assign(job, { ...dto, ...(dto.deadline ? { deadline: new Date(dto.deadline) } : {}) });
+    this.validateCompensation(
+      dto.salaryMin !== undefined ? dto.salaryMin : this.toOptionalNumber(job.salaryMin),
+      dto.salaryMax !== undefined ? dto.salaryMax : this.toOptionalNumber(job.salaryMax),
+    );
+    Object.assign(job, {
+      ...dto,
+      ...(dto.deadline ? { deadline: new Date(dto.deadline) } : {}),
+      ...(dto.salaryMin !== undefined ? { salaryMin: String(dto.salaryMin) } : {}),
+      ...(dto.salaryMax !== undefined ? { salaryMax: String(dto.salaryMax) } : {}),
+      ...(dto.currency ? { currency: dto.currency.toUpperCase() } : {}),
+    });
     return this.jobsRepository.save(job);
   }
 

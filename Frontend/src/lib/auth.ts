@@ -2,6 +2,10 @@ import { betterAuth } from "better-auth";
 import { APIError } from "better-auth/api";
 import bcrypt from "bcryptjs";
 import { Pool } from "pg";
+import { z } from "zod";
+
+export const SIGNUP_ROLES = ["JOB_SEEKER", "EMPLOYER"] as const;
+const signupRoleSchema = z.enum(SIGNUP_ROLES);
 
 const globalForAuth = globalThis as unknown as {
   opportunityAuthPool?: Pool;
@@ -54,7 +58,10 @@ export const auth = betterAuth({
         type: "string",
         required: false,
         defaultValue: "JOB_SEEKER",
-        input: false,
+        input: true,
+        validator: {
+          input: signupRoleSchema,
+        },
         fieldName: "role",
       },
       isActive: {
@@ -119,7 +126,10 @@ export const auth = betterAuth({
             "select is_active from users where id = $1",
             [session.userId],
           );
-          if (result.rows[0]?.is_active === false || !result.rows[0]) {
+          // A brand-new user created during sign-up is not visible to this
+          // separate connection until the transaction commits, so only block
+          // rows that explicitly say the account is inactive.
+          if (result.rows[0]?.is_active === false) {
             throw new APIError("FORBIDDEN", {
               message: "This account is unavailable.",
             });
