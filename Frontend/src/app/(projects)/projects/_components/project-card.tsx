@@ -1,29 +1,45 @@
 
 import Link from "next/link";
-import { CalendarDays, Clock3, UserRound } from "lucide-react";
+import { CalendarDays, UserRound } from "lucide-react";
+
 import type { Project } from "@/lib/project.types";
 
 interface ProjectCardProps {
   project: Project;
 }
 
-function formatBudget(project: Project) {
-  const formatter = new Intl.NumberFormat("en-BD");
+function formatBudget(project: Project): string {
+  const formatter = new Intl.NumberFormat("en-BD", {
+    maximumFractionDigits: 2,
+  });
 
-  const min = formatter.format(project.budgetMin);
-  const max = formatter.format(project.budgetMax);
+  const minimum =
+    project.budgetMin === null
+      ? "Not specified"
+      : formatter.format(project.budgetMin);
 
-  return `${project.currency} ${min} – ${max}`;
+  const maximum =
+    project.budgetMax === null
+      ? "Not specified"
+      : formatter.format(project.budgetMax);
+
+  return `${project.currency} ${minimum} – ${maximum}`;
 }
 
-function formatDate(date?: string | null) {
+function formatDate(date?: string | null): string {
   if (!date) return "Not specified";
+
+  const parsedDate = new Date(date);
+
+  if (Number.isNaN(parsedDate.getTime())) {
+    return "Not specified";
+  }
 
   return new Intl.DateTimeFormat("en-BD", {
     day: "numeric",
     month: "short",
     year: "numeric",
-  }).format(new Date(date));
+  }).format(parsedDate);
 }
 
 export default function ProjectCard({ project }: ProjectCardProps) {
@@ -54,16 +70,18 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         {project.description}
       </p>
 
-      <div className="mt-5 flex flex-wrap gap-2">
-        {project.skills?.map((skill) => (
-          <span
-            key={skill.id}
-            className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
-          >
-            {skill.name}
-          </span>
-        ))}
-      </div>
+      {project.skills && project.skills.length > 0 && (
+        <div className="mt-5 flex flex-wrap gap-2">
+          {project.skills.map((skill) => (
+            <span
+              key={skill.id}
+              className="rounded-md bg-muted px-2.5 py-1 text-xs font-medium text-muted-foreground"
+            >
+              {skill.name}
+            </span>
+          ))}
+        </div>
+      )}
 
       <div className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-3 border-t border-border pt-4 text-sm">
         <div className="font-semibold text-foreground">
