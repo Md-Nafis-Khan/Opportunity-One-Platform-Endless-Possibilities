@@ -9,12 +9,12 @@ import toast from "react-hot-toast";
 
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Container } from "@/components/layout/container";
-import { OrganizationForm } from "@/components/member2/organization-form";
+import { OrganizationForm } from "@/components/organizations/organization-form";
 import {
   ConfirmDialog,
   NoticeBanner,
   SurfaceCard,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { updateStoredUser } from "@/helpers/authHelper";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getApiErrorMessage } from "@/lib/api-error";

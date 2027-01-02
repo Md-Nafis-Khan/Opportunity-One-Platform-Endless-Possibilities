@@ -7,7 +7,7 @@ import type {
   CreateOrganizationPayload,
   OrganizationItem,
 } from "@/Resources/Organization/API/OrganizationApi";
-import { ActionButton, Field, inputCls, NoticeBanner } from "./ui";
+import { ActionButton, Field, inputCls, NoticeBanner } from "@/components/ui/opportunity-ui";
 
 export function OrganizationForm({
   initial,

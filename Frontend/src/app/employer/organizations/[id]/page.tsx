@@ -9,7 +9,7 @@ import toast from "react-hot-toast";
 
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Container } from "@/components/layout/container";
-import { OrganizationForm } from "@/components/member2/organization-form";
+import { OrganizationForm } from "@/components/organizations/organization-form";
 import {
   ActionButton,
   ConfirmDialog,
@@ -21,7 +21,7 @@ import {
   StatusBadge,
   SurfaceCard,
   VerifiedBadge,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/format";
 import type { CreateOrganizationPayload } from "@/Resources/Organization/API/OrganizationApi";

@@ -17,7 +17,7 @@ import {
   Spinner,
   StatusBadge,
   SurfaceCard,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { formatDate } from "@/lib/format";
 import type { JobItem } from "@/Resources/Job/API/JobApi";

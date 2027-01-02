@@ -19,7 +19,7 @@ import {
   Spinner,
   SurfaceCard,
   VerifiedBadge,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { JobServiceInstance } from "@/Resources/Job/Services/JobServices";
 import { OrganizationServiceInstance } from "@/Resources/Organization/Services/OrganizationServices";

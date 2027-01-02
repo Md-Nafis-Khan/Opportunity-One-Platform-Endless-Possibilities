@@ -15,7 +15,7 @@ import {
   StatusBadge,
   SurfaceCard,
   VerifiedBadge,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { formatDateTime } from "@/lib/format";
 import type { OrganizationItem } from "@/Resources/Organization/API/OrganizationApi";

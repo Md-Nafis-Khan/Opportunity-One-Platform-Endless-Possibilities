@@ -20,7 +20,7 @@ import {
   Spinner,
   StatusBadge,
   SurfaceCard,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { useAuthSession } from "@/hooks/use-auth-session";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { formatDate, formatDateTime } from "@/lib/format";

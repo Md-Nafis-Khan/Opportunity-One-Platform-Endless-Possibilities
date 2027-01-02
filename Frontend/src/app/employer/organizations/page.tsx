@@ -14,7 +14,7 @@ import {
   Spinner,
   SurfaceCard,
   VerifiedBadge,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import { OrganizationServiceInstance } from "@/Resources/Organization/Services/OrganizationServices";
 

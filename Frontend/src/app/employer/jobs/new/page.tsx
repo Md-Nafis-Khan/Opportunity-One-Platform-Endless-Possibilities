@@ -8,8 +8,8 @@ import toast from "react-hot-toast";
 
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Container } from "@/components/layout/container";
-import { JobForm } from "@/components/member2/job-form";
-import { SurfaceCard } from "@/components/member2/ui";
+import { JobForm } from "@/components/jobs/job-form";
+import { SurfaceCard } from "@/components/ui/opportunity-ui";
 import type { CreateJobPayload } from "@/Resources/Job/API/JobApi";
 import { JobServiceInstance } from "@/Resources/Job/Services/JobServices";
 

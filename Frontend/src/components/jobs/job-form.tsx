@@ -23,7 +23,7 @@ import {
   Spinner,
   toDateInput,
   WORK_MODE_OPTIONS,
-} from "./ui";
+} from "@/components/ui/opportunity-ui";
 
 export function JobForm({
   initial,

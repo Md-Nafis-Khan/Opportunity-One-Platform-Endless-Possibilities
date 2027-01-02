@@ -9,13 +9,13 @@ import toast from "react-hot-toast";
 
 import { RequireAuth } from "@/components/auth/require-auth";
 import { Container } from "@/components/layout/container";
-import { JobForm } from "@/components/member2/job-form";
+import { JobForm } from "@/components/jobs/job-form";
 import {
   EmptyState,
   ErrorBanner,
   Spinner,
   SurfaceCard,
-} from "@/components/member2/ui";
+} from "@/components/ui/opportunity-ui";
 import { getApiErrorMessage } from "@/lib/api-error";
 import type { CreateJobPayload } from "@/Resources/Job/API/JobApi";
 import { JobServiceInstance } from "@/Resources/Job/Services/JobServices";
