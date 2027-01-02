@@ -1,5 +1,7 @@
+
 "use client";
 
+import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
@@ -27,14 +29,21 @@ function formatAmountRange(
 ): string {
   const format = (value: string | null) => {
     if (!value) return null;
+
     const amount = Number(value);
+
     return Number.isFinite(amount)
       ? `${currency} ${amount.toLocaleString("en-US")}`
       : `${currency} ${value}`;
   };
+
   const low = format(min);
   const high = format(max);
-  if (low && high) return low === high ? low : `${low} – ${high}`;
+
+  if (low && high) {
+    return low === high ? low : `${low} – ${high}`;
+  }
+
   return low ?? high ?? currency;
 }
 
@@ -62,17 +71,28 @@ function JobDetails({ job }: { job: JobOpportunitySummary }) {
         {friendlyEnum(job.status)}
         {job.deadline ? ` · Deadline ${formatDate(job.deadline)}` : ""}
       </p>
-      <p className="mt-0.5 text-sm text-auth-muted">{meta.join(" · ")}</p>
+
+      <p className="mt-0.5 text-sm text-auth-muted">
+        {meta.join(" · ")}
+      </p>
     </>
   );
 }
 
-function ProjectDetails({ project }: { project: ProjectOpportunitySummary }) {
+function ProjectDetails({
+  project,
+}: {
+  project: ProjectOpportunitySummary;
+}) {
   return (
     <p className="mt-1 text-sm text-auth-muted">
       {friendlyEnum(project.projectType)}
       {" · "}
-      {formatAmountRange(project.budgetMin, project.budgetMax, project.currency)}
+      {formatAmountRange(
+        project.budgetMin,
+        project.budgetMax,
+        project.currency,
+      )}
       {" · "}
       {friendlyEnum(project.status)}
       {project.deadline ? ` · Deadline ${formatDate(project.deadline)}` : ""}
@@ -116,9 +136,11 @@ export default function SavedOpportunitiesPage() {
           <p className="text-[11px] font-semibold uppercase tracking-[2px] text-auth-amber">
             SAVED OPPORTUNITIES
           </p>
+
           <h1 className="mt-2 font-display text-3xl font-semibold tracking-tight text-auth-green lg:text-4xl">
             Saved opportunities
           </h1>
+
           <p className="mt-2 text-sm text-auth-muted">
             {meta
               ? `${meta.total} saved`
@@ -167,10 +189,12 @@ export default function SavedOpportunitiesPage() {
             <p className="font-semibold text-auth-danger">
               We couldn&apos;t load your saved opportunities.
             </p>
+
             <p className="mt-1 text-sm text-auth-muted">
               {getApiErrorMessage(listQuery.error) ||
                 "Check your connection and try again."}
             </p>
+
             <button
               type="button"
               onClick={() => void listQuery.refetch()}
@@ -200,6 +224,7 @@ export default function SavedOpportunitiesPage() {
             <span>
               Page {meta.page} of {meta.totalPages}
             </span>
+
             <div className="flex gap-2">
               <button
                 type="button"
@@ -211,6 +236,7 @@ export default function SavedOpportunitiesPage() {
               >
                 Previous
               </button>
+
               <button
                 type="button"
                 disabled={page >= meta.totalPages}
@@ -230,28 +256,47 @@ export default function SavedOpportunitiesPage() {
 function SavedItemRow({ item }: { item: SavedOpportunityItem }) {
   const opportunity = item.opportunity;
 
+  const isProject =
+    opportunity !== null &&
+    item.targetType === "PROJECT" &&
+    "projectType" in opportunity;
+
   return (
     <li className="rounded-2xl border border-auth-green/10 bg-white p-5 shadow-sm">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-sm font-semibold text-auth-ink">
-            {opportunity?.title ?? "No longer available"}
-          </p>
+          {isProject ? (
+            <Link
+              href={`/projects/${item.targetId}`}
+              className="text-sm font-semibold text-auth-ink transition hover:text-auth-green hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-green"
+            >
+              {opportunity.title}
+            </Link>
+          ) : (
+            <p className="text-sm font-semibold text-auth-ink">
+              {opportunity?.title ?? "No longer available"}
+            </p>
+          )}
+
           {opportunity &&
             item.targetType === "JOB" &&
-            "jobType" in opportunity && (
-              <JobDetails job={opportunity} />
-            )}
-          {opportunity &&
-            item.targetType === "PROJECT" &&
-            "projectType" in opportunity && (
-              <ProjectDetails project={opportunity} />
-            )}
+            "jobType" in opportunity && <JobDetails job={opportunity} />}
+
+          {isProject && <ProjectDetails project={opportunity} />}
+
           <p className="mt-2 text-xs text-auth-subtle">
             {item.targetType === "JOB" ? "Job" : "Project"} · Saved{" "}
             {formatDateTime(item.createdAt)}
           </p>
+
+          {!opportunity && (
+            <p className="mt-1 text-xs text-auth-muted">
+              This opportunity is no longer available. You can remove it from
+              your saved list.
+            </p>
+          )}
         </div>
+
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <SaveOpportunityButton
             targetType={item.targetType}

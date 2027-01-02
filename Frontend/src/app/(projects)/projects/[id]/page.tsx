@@ -4,7 +4,7 @@ import { getProjectById } from "@/lib/projects-api";
 import type { Project } from "@/lib/project.types";
 
 import ProposalForm from "./_components/proposal-form";
-
+import { SaveOpportunityButton } from "@/components/saved-opportunities/save-opportunity-button";
 interface ProjectDetailPageProps {
   params: Promise<{ id: string }>;
 }
@@ -80,6 +80,7 @@ export default async function ProjectDetailPage({
   }
 
   const isHourly = project.projectType === "HOURLY";
+  const isOpen = project.status === "OPEN";
 
   return (
     <main className="min-h-screen bg-[#F7F6F0] px-5 py-10 sm:px-8">
@@ -199,7 +200,16 @@ export default async function ProjectDetailPage({
               </div>
             </div>
 
-            {project.status === "OPEN" && (
+            <div className="mt-6 border-t border-[#E5E7E1] pt-6">
+              <SaveOpportunityButton
+                targetType="PROJECT"
+                targetId={project.id}
+                variant="secondary"
+                disabled={!isOpen}
+              />
+            </div>
+
+            {isOpen && (
               <div className="mt-6 border-t border-[#E5E7E1] pt-6">
                 <ProposalForm
                   projectId={project.id}

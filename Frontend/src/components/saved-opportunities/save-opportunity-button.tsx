@@ -27,11 +27,6 @@ const variantClasses: Record<Variant, string> = {
 export type SaveOpportunityButtonProps = {
   targetType: SavedTargetType;
   targetId: string;
-  /**
-   * Saved-opportunity record id when the caller already knows the item is
-   * saved (e.g. the saved page). When omitted, the button looks the target
-   * up in the signed-in user's saved list.
-   */
   savedId?: string | null;
   variant?: Variant;
   className?: string;
@@ -46,24 +41,26 @@ export function SaveOpportunityButton({
   savedId: savedIdProp,
   variant = "secondary",
   className,
-  disabled,
+  disabled = false,
   onSaved,
   onRemoved,
   ...props
 }: SaveOpportunityButtonProps) {
   const queryClient = useQueryClient();
   const pathname = usePathname();
-  const { user } = useAuthSession();
+  const { user, isReady } = useAuthSession();
 
   const lookupQuery = useQuery({
     queryKey: ["saved-opportunities", "targets", { limit: 100 }],
     queryFn: () =>
       SavedOpportunityServiceInstance.list({ page: 1, limit: 100 }),
-    enabled: Boolean(user) && savedIdProp === undefined,
+    enabled: isReady && Boolean(user) && savedIdProp === undefined,
   });
 
   const invalidateSaved = () =>
-    queryClient.invalidateQueries({ queryKey: ["saved-opportunities"] });
+    queryClient.invalidateQueries({
+      queryKey: ["saved-opportunities"],
+    });
 
   const createMutation = useMutation({
     mutationFn: () =>
@@ -75,12 +72,14 @@ export function SaveOpportunityButton({
     },
     onError: async (error) => {
       const status = getApiErrorStatus(error);
+
       if (status === 409) {
         toast.success("Already saved.");
         onSaved?.();
         await invalidateSaved();
         return;
       }
+
       toast.error(
         status === 404
           ? "This opportunity is no longer available to save."
@@ -98,12 +97,14 @@ export function SaveOpportunityButton({
     },
     onError: async (error) => {
       const status = getApiErrorStatus(error);
+
       if (status === 404) {
         toast.success("Removed from saved opportunities.");
         onRemoved?.();
         await invalidateSaved();
         return;
       }
+
       toast.error(
         getApiErrorMessage(error) ||
           "Unable to remove this saved opportunity.",
@@ -113,8 +114,39 @@ export function SaveOpportunityButton({
 
   const classes = cn(variantClasses[variant], className);
 
+  // Avoid showing a login link while the stored session is being restored.
+  if (!isReady) {
+    return (
+      <button
+        type="button"
+        disabled
+        className={classes}
+        aria-label="Loading authentication"
+      >
+        <Bookmark className="size-4" aria-hidden="true" />
+        Save
+      </button>
+    );
+  }
+
+  // A disabled opportunity must not redirect to login or allow saving.
   if (!user) {
+    if (disabled) {
+      return (
+        <button
+          type="button"
+          disabled
+          className={classes}
+          {...props}
+        >
+          <Bookmark className="size-4" aria-hidden="true" />
+          Save
+        </button>
+      );
+    }
+
     const next = encodeURIComponent(pathname ?? "/saved-opportunities");
+
     return (
       <Link href={`/login?next=${next}`} className={classes}>
         <Bookmark className="size-4" aria-hidden="true" />
@@ -125,18 +157,29 @@ export function SaveOpportunityButton({
 
   const lookedUpSavedId =
     lookupQuery.data?.data.find(
-      (item) => item.targetType === targetType && item.targetId === targetId,
+      (item) =>
+        item.targetType === targetType && item.targetId === targetId,
     )?.id ?? null;
+
   const savedId =
     savedIdProp === undefined ? lookedUpSavedId : savedIdProp;
+
   const isSaved = Boolean(savedId);
+
   const isPending =
     createMutation.isPending ||
     removeMutation.isPending ||
     (savedIdProp === undefined && lookupQuery.isLoading);
 
   function handleClick() {
-    if (createMutation.isPending || removeMutation.isPending) return;
+    if (
+      disabled ||
+      createMutation.isPending ||
+      removeMutation.isPending
+    ) {
+      return;
+    }
+
     if (isSaved && savedId) {
       removeMutation.mutate(savedId);
     } else {
@@ -158,6 +201,7 @@ export function SaveOpportunityButton({
       ) : (
         <Bookmark className="size-4" aria-hidden="true" />
       )}
+
       {createMutation.isPending
         ? "Saving…"
         : removeMutation.isPending
