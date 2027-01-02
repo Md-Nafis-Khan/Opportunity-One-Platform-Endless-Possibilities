@@ -53,7 +53,6 @@ export default function ConversationThreadPage({
     retry: false,
   });
 
-  // Opening the thread marks conversation notifications read on the backend.
   useEffect(() => {
     if (!messagesQuery.data || !conversationId) return;
     if (markedReadRef.current === conversationId) return;
@@ -180,17 +179,17 @@ export default function ConversationThreadPage({
           </div>
         ) : conversation ? (
           <>
-            <header className="rounded-2xl border border-auth-green/10 bg-white p-6 shadow-sm">
+            <header className="rounded-2xl border border-auth-green/10 bg-auth-green p-6 shadow-sm">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="min-w-0">
                   <p className="text-[11px] font-semibold uppercase tracking-[2px] text-auth-amber">
                     {conversation.contextType} conversation
                   </p>
-                  <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-auth-green">
+                  <h1 className="mt-2 font-display text-2xl font-semibold tracking-tight text-auth-paper">
                     {others.map((p) => p.user.fullName).join(", ") ||
                       "Conversation"}
                   </h1>
-                  <p className="mt-1 text-xs text-auth-subtle">
+                  <p className="mt-1 text-xs font-semibold text-auth-subtle">
                     Started {formatDateTime(conversation.createdAt)}
                     {conversation.lastMessageAt
                       ? ` · Last message ${formatDateTime(conversation.lastMessageAt)}`
@@ -205,7 +204,7 @@ export default function ConversationThreadPage({
                 {conversation.participants.map((participant) => (
                   <li
                     key={participant.userId}
-                    className="rounded-full bg-auth-paper px-3 py-1 text-xs font-medium text-auth-ink"
+                    className="rounded-full bg-auth-amber px-3 py-1 text-xs font-medium text-auth-ink"
                   >
                     {participant.user.fullName} ·{" "}
                     {roleLabel(participant.user.role)}
