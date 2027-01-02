@@ -193,14 +193,29 @@ export function NavbarShell({ user }: NavbarShellProps) {
   }
 
   const role = user ? roleLabel(user.role) : null;
-  const accountLinks = user
-    ? [
-        ...ACCOUNT_LINKS,
-        ...(user.role === "ADMIN"
-          ? [{ href: "/admin/users", label: "Users" } as const]
-          : []),
-      ]
-    : [];
+  const roleLinks: { href: string; label: string }[] =
+    user?.role === "EMPLOYER"
+      ? [
+          { href: "/employer/jobs/new", label: "+ Post a job" },
+          { href: "/employer/projects/new", label: "+ Post a project" },
+          { href: "/employer/jobs", label: "My jobs" },
+          { href: "/employer/projects", label: "My projects" },
+          { href: "/employer/organizations", label: "My organizations" },
+        ]
+      : user?.role === "JOB_SEEKER"
+        ? [
+            { href: "/applications", label: "My applications" },
+            { href: "/saved-opportunities", label: "Saved opportunities" },
+          ]
+        : user?.role === "ADMIN"
+          ? [
+              { href: "/admin", label: "Admin dashboard" },
+              { href: "/admin/organizations", label: "Approve & verify orgs" },
+              { href: "/admin/users", label: "User management" },
+            ]
+          : [];
+
+  const accountLinks = user ? [...ACCOUNT_LINKS, ...roleLinks] : [];
 
   return (
     <header
