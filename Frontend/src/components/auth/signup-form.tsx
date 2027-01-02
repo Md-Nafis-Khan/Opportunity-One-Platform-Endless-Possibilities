@@ -288,7 +288,9 @@ export function SignupForm() {
         role: parsed.data.role,
       });
 
-      window.location.assign(new URL("/", window.location.origin).toString());
+      window.location.assign(
+        new URL("/dashboard", window.location.origin).toString(),
+      );
     } catch (error) {
       setErrors({
         form: signupErrorMessage({

@@ -4,6 +4,7 @@ import { normalizeRole, type SessionUser, type UserRole } from "@/lib/account";
 
 export const AUTH_CHANGE_EVENT = "opportunity-auth-change";
 export const LOGGED_IN_INFO_KEY = "logged_in_info";
+export const DEFAULT_AUTH_REDIRECT = "/dashboard";
 
 type JwtPayload = {
   sub?: string;
@@ -152,6 +153,69 @@ export function getStoredUser(): SessionUser | null {
   };
 }
 
+export function updateStoredUser(
+  patch: Partial<NestAuthUser>,
+): StoredSession | null {
+  if (typeof window === "undefined") return null;
+
+  const session = readStoredSession();
+  if (!session) return null;
+
+  const payload = decodeToken(session.access_token);
+  const base: NestAuthUser | undefined =
+    session.user ??
+    (payload?.email
+      ? {
+          id: payload.sub ?? "",
+          email: payload.email,
+          role: payload.roles?.[0] ?? "",
+        }
+      : undefined);
+
+  const next: StoredSession = {
+    ...session,
+    user: base ? { ...base, ...patch } : undefined,
+  };
+
+  try {
+    window.localStorage.setItem(LOGGED_IN_INFO_KEY, JSON.stringify(next));
+    emitAuthChange();
+    return next;
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeNextPath(
+  value: string | null | undefined,
+  fallback = DEFAULT_AUTH_REDIRECT,
+): string {
+  if (!value) return fallback;
+  if (!value.startsWith("/") || value.startsWith("//")) return fallback;
+  if (value.startsWith("/\\") || value.includes("\\")) return fallback;
+  if (/[\u0000-\u001f]/.test(value)) return fallback;
+  if (
+    value === "/login" ||
+    value.startsWith("/login?") ||
+    value.startsWith("/login#") ||
+    value === "/signup" ||
+    value.startsWith("/signup?") ||
+    value.startsWith("/signup#")
+  ) {
+    return fallback;
+  }
+  return value;
+}
+
+export function getSafeNextPath(
+  search: string | null = typeof window !== "undefined"
+    ? window.location.search
+    : null,
+): string {
+  const params = new URLSearchParams(search ?? "");
+  return sanitizeNextPath(params.get("next"));
+}
+
 export function getCurrentUserRole(): UserRole | null {
   return getStoredUser()?.role ?? null;
 }
@@ -167,13 +231,7 @@ export function redirectToLogin(nextPath?: string): void {
   if (pathname === "/login" || pathname === "/signup") return;
 
   const requested = nextPath ?? `${pathname}${window.location.search}`;
-  const safe =
-    requested.startsWith("/") &&
-    !requested.startsWith("//") &&
-    !requested.startsWith("/\\") &&
-    !requested.startsWith("/login")
-      ? requested
-      : "/";
+  const safe = sanitizeNextPath(requested, "/");
 
   window.location.replace(`/login?next=${encodeURIComponent(safe)}`);
 }

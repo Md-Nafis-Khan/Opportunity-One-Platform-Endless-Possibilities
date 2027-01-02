@@ -29,6 +29,13 @@ const nextConfig: NextConfig = {
       },
     },
   },
+  redirects: async () => [
+    {
+      source: "/user-management",
+      destination: "/admin/users",
+      permanent: false,
+    },
+  ],
   rewrites: async () => [
     {
       source: "/api/:path*",

@@ -1,5 +1,6 @@
 "use client";
 
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
@@ -13,11 +14,20 @@ import {
 import { logout as clearAuthSession } from "@/helpers/authHelper";
 import { roleLabel, type SessionUser } from "@/lib/account";
 import { cn } from "@/lib/utils";
+import { NotificationServiceInstance } from "@/Resources/Notification/Services/NotificationServices";
 
 const NAV_LINKS = [
   { href: "/jobs", label: "Jobs" },
   { href: "/projects", label: "Projects" },
   { href: "/organizations", label: "Organizations" },
+] as const;
+
+const ACCOUNT_LINKS = [
+  { href: "/dashboard", label: "Dashboard" },
+  { href: "/profile", label: "Profile" },
+  { href: "/account", label: "Account" },
+  { href: "/messages", label: "Messages" },
+  { href: "/notifications", label: "Notifications" },
 ] as const;
 
 function isActivePath(pathname: string | null, href: string) {
@@ -90,6 +100,13 @@ type NavbarShellProps = {
 
 export function NavbarShell({ user }: NavbarShellProps) {
   const pathname = usePathname();
+  const unreadQuery = useQuery({
+    queryKey: ["notifications", "unread-count"],
+    queryFn: () => NotificationServiceInstance.getUnreadCount(),
+    enabled: Boolean(user),
+    refetchInterval: 30_000,
+  });
+  const unreadCount = unreadQuery.data?.unreadCount ?? 0;
   const headerRef = useRef<HTMLElement>(null);
   const accountButtonRef = useRef<HTMLButtonElement>(null);
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
@@ -157,6 +174,14 @@ export function NavbarShell({ user }: NavbarShellProps) {
   }
 
   const role = user ? roleLabel(user.role) : null;
+  const accountLinks = user
+    ? [
+        ...ACCOUNT_LINKS,
+        ...(user.role === "ADMIN"
+          ? [{ href: "/admin/users", label: "Users" } as const]
+          : []),
+      ]
+    : [];
 
   return (
     <header
@@ -239,6 +264,43 @@ export function NavbarShell({ user }: NavbarShellProps) {
                         </span>
                       </div>
                     </div>
+
+                    <div className="my-1.5 h-px bg-[#12241c14]" />
+
+                    <nav aria-label="Account navigation">
+                      <ul className="flex flex-col">
+                        {accountLinks.map((link) => {
+                          const active = isActivePath(pathname, link.href);
+                          return (
+                            <li key={link.href}>
+                              <Link
+                                href={link.href}
+                                role="menuitem"
+                                aria-current={active ? "page" : undefined}
+                                onClick={closeMenus}
+                                className={cn(
+                                  "flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2.5 text-left text-sm font-medium leading-5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-auth-green",
+                                  active
+                                    ? "bg-auth-green/10 text-auth-green"
+                                    : "text-auth-ink hover:bg-[#f6f7f3]",
+                                )}
+                              >
+                                <span>{link.label}</span>
+                                {link.href === "/notifications" &&
+                                  unreadCount > 0 && (
+                                    <span
+                                      aria-label={`${unreadCount} unread notifications`}
+                                      className="inline-flex min-w-5 items-center justify-center rounded-full bg-auth-amber px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-white"
+                                    >
+                                      {unreadCount > 99 ? "99+" : unreadCount}
+                                    </span>
+                                  )}
+                              </Link>
+                            </li>
+                          );
+                        })}
+                      </ul>
+                    </nav>
 
                     <div className="my-1.5 h-px bg-[#12241c14]" />
 
@@ -348,10 +410,51 @@ export function NavbarShell({ user }: NavbarShellProps) {
                   </div>
                 </div>
 
+                <nav aria-label="Mobile account" className="mt-4">
+                  <ul className="flex flex-col">
+                    {accountLinks.map((link) => {
+                      const active = isActivePath(pathname, link.href);
+                      return (
+                        <li key={link.href}>
+                          <Link
+                            href={link.href}
+                            aria-current={active ? "page" : undefined}
+                            onClick={closeMenus}
+                            className={cn(
+                              "flex min-h-12 items-center justify-between border-b border-white/10 text-[15px] font-semibold leading-[22px] transition-colors focus-visible:outline-2 focus-visible:outline-offset-[-2px] focus-visible:outline-white",
+                              active
+                                ? "text-white"
+                                : "text-white/80 hover:text-white",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                active &&
+                                  "underline decoration-nav-amber decoration-2 underline-offset-[6px]",
+                              )}
+                            >
+                              {link.label}
+                            </span>
+                            {link.href === "/notifications" &&
+                              unreadCount > 0 && (
+                                <span
+                                  aria-label={`${unreadCount} unread notifications`}
+                                  className="inline-flex min-w-5 items-center justify-center rounded-full bg-nav-amber px-1.5 py-0.5 text-[11px] font-semibold leading-4 text-nav-green"
+                                >
+                                  {unreadCount > 99 ? "99+" : unreadCount}
+                                </span>
+                              )}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </nav>
+
                 <button
                   type="button"
                   onClick={handleLogout}
-                  className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 text-[15px] font-semibold leading-[22px] text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                  className="mt-4 flex h-12 w-full items-center justify-center gap-2 rounded-xl border border-white/25 text-[15px] font-semibold leading-[22px] text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
                 >
                   <LogOutIcon className="size-4 shrink-0" />
                   Sign out

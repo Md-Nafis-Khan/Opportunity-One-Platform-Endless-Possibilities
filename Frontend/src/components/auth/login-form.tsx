@@ -8,6 +8,7 @@ import {
   type FormEvent,
 } from "react";
 import { z } from "zod";
+import { getSafeNextPath } from "@/helpers/authHelper";
 import { getApiErrorStatus } from "@/lib/api-error";
 import { cn } from "@/lib/utils";
 import { AuthServiceInstance } from "@/Resources/Auth/Services/AuthServices";
@@ -66,18 +67,6 @@ function loginErrorMessage(error: {
     return "We couldn't reach the login service. Check your connection and try again.";
   }
   return "We couldn't log you in. Please try again.";
-}
-
-function safeNextPath() {
-  const value = new URLSearchParams(window.location.search).get("next");
-  if (!value) return "/";
-  if (!value.startsWith("/") || value.startsWith("//")) return "/";
-  if (value.startsWith("/\\") || value.includes("\\")) return "/";
-  if (/[\u0000-\u001f]/.test(value)) return "/";
-  if (value === "/login" || value.startsWith("/login?") || value.startsWith("/login#")) {
-    return "/";
-  }
-  return value;
 }
 
 export function LoginForm() {
@@ -140,7 +129,7 @@ export function LoginForm() {
         password: parsed.data.password,
       });
 
-      window.location.assign(safeNextPath());
+      window.location.assign(getSafeNextPath());
     } catch (error) {
       setErrors({
         form: loginErrorMessage({ status: getApiErrorStatus(error) }),

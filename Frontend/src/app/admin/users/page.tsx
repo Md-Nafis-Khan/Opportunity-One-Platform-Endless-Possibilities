@@ -1,11 +1,11 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useState, type FormEvent } from "react";
+import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 
+import { RequireAuth } from "@/components/auth/require-auth";
 import { logout, redirectToLogin } from "@/helpers/authHelper";
-import { useAuthSession } from "@/hooks/use-auth-session";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { roleLabel, USER_ROLES, type UserRole } from "@/lib/account";
 import type { UserItem } from "@/Resources/User/API/UserApi";
@@ -21,32 +21,30 @@ type EditDraft = {
 };
 
 export default function UserManagementPage() {
-  const { user, isReady } = useAuthSession();
+  return (
+    <RequireAuth roles={["ADMIN"]}>
+      <UserManagementContent />
+    </RequireAuth>
+  );
+}
+
+function UserManagementContent() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [deactivateTarget, setDeactivateTarget] = useState<UserItem | null>(null);
 
-  const isAdmin = isReady && user?.role === "ADMIN";
-
-  useEffect(() => {
-    if (isReady && !user) {
-      redirectToLogin("/user-management");
-    }
-  }, [isReady, user]);
-
   const usersQuery = useQuery({
     queryKey: ["all_users", page],
     queryFn: () => UserServiceInstance.getAllUsers({ page, limit: PAGE_SIZE }),
-    enabled: isAdmin,
   });
 
   function handleMutationError(error: unknown, fallback: string) {
     const status = getApiErrorStatus(error);
     if (status === 401) {
       logout();
-      redirectToLogin("/user-management");
+      redirectToLogin("/admin/users");
       return;
     }
     if (status === 403) {
@@ -123,38 +121,6 @@ export default function UserManagementPage() {
 
     setFormError(null);
     saveMutation.mutate({ ...editDraft, fullName, email });
-  }
-
-  if (!isReady) {
-    return (
-      <main className="flex flex-1 items-center justify-center bg-auth-paper font-body text-auth-muted">
-        Loading session…
-      </main>
-    );
-  }
-
-  if (!user) {
-    return (
-      <main className="flex flex-1 items-center justify-center bg-auth-paper font-body text-auth-muted">
-        Redirecting to login…
-      </main>
-    );
-  }
-
-  if (!isAdmin) {
-    return (
-      <main className="flex flex-1 items-center justify-center bg-auth-paper px-6 py-16 font-body">
-        <div className="w-full max-w-md rounded-2xl border border-auth-green/10 bg-white p-8 text-center shadow-sm">
-          <h1 className="font-display text-2xl font-semibold text-auth-green">
-            Admin access required
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-auth-muted">
-            Your account is signed in, but user management is limited to
-            administrators.
-          </p>
-        </div>
-      </main>
-    );
   }
 
   const status = getApiErrorStatus(usersQuery.error);
