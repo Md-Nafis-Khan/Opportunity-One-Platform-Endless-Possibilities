@@ -8,7 +8,7 @@ export class CreateProposalStatusHistory1796480000000
 
   public async up(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-      CREATE TABLE "proposal_status_history" (
+      CREATE TABLE IF NOT EXISTS "proposal_status_history" (
         "id" uuid NOT NULL DEFAULT gen_random_uuid(),
         "proposal_id" uuid NOT NULL,
         "changed_by" uuid NOT NULL,
@@ -33,19 +33,19 @@ export class CreateProposalStatusHistory1796480000000
     `);
 
     await queryRunner.query(`
-      CREATE INDEX "IDX_proposal_status_history_proposal_id"
+      CREATE INDEX IF NOT EXISTS "IDX_proposal_status_history_proposal_id"
       ON "proposal_status_history" ("proposal_id")
     `);
 
     await queryRunner.query(`
-      CREATE INDEX "IDX_proposal_status_history_changed_by"
+      CREATE INDEX IF NOT EXISTS "IDX_proposal_status_history_changed_by"
       ON "proposal_status_history" ("changed_by")
     `);
   }
 
   public async down(queryRunner: QueryRunner): Promise<void> {
     await queryRunner.query(`
-      DROP TABLE "proposal_status_history"
+      DROP TABLE IF EXISTS "proposal_status_history"
     `);
   }
 }

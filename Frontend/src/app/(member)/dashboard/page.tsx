@@ -236,6 +236,7 @@ export default function DashboardPage() {
             value={
               savedQuery.isLoading ? "…" : String(savedQuery.data?.meta.total ?? 0)
             }
+            href="/saved-opportunities"
           />
           {isJobSeeker && (
             <StatCard
@@ -381,9 +382,14 @@ export default function DashboardPage() {
           </section>
 
           <section className={cardClass} aria-label="Saved opportunities">
-            <h2 className="font-display text-xl font-semibold text-auth-green">
-              Saved opportunities
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="font-display text-xl font-semibold text-auth-green">
+                Saved opportunities
+              </h2>
+              <Link href="/saved-opportunities" className={linkClass}>
+                View all saved
+              </Link>
+            </div>
             {savedQuery.isLoading ? (
               <p className={`mt-4 ${mutedText}`}>Loading saved opportunities…</p>
             ) : savedQuery.isError ? (

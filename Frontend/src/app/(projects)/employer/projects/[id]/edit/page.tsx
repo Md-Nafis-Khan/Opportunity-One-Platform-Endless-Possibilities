@@ -5,6 +5,8 @@ import { ProjectForm } from "../../_components/project-form";
 import { getProjectById } from "@/lib/projects-api";
 import type { Project } from "@/lib/project.types";
 
+export const instant = false;
+
 interface EditProjectPageProps {
   params: Promise<{ id: string }>;
 }

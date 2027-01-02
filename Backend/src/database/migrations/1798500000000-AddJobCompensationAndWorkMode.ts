@@ -24,15 +24,15 @@ export class AddJobCompensationAndWorkMode1798500000000 implements MigrationInte
 
     await q.query(`
       DO $$ BEGIN
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CHK_jobs_work_mode') THEN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE lower(conname) = 'chk_jobs_work_mode') THEN
           ALTER TABLE public.jobs
             ADD CONSTRAINT CHK_jobs_work_mode CHECK (work_mode IN ('ON_SITE', 'HYBRID', 'REMOTE'));
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CHK_jobs_salary_period') THEN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE lower(conname) = 'chk_jobs_salary_period') THEN
           ALTER TABLE public.jobs
             ADD CONSTRAINT CHK_jobs_salary_period CHECK (salary_period IN ('HOUR', 'DAY', 'MONTH', 'YEAR'));
         END IF;
-        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'CHK_jobs_salary_range') THEN
+        IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE lower(conname) = 'chk_jobs_salary_range') THEN
           ALTER TABLE public.jobs
             ADD CONSTRAINT CHK_jobs_salary_range CHECK (
               (salary_min IS NULL OR salary_min >= 0)
