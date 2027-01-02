@@ -12,6 +12,7 @@ import { ConversationServiceInstance } from "@/Resources/Conversation/Services/C
 import { EngagementServiceInstance } from "@/Resources/Engagement/Services/EngagementServices";
 import { JobServiceInstance } from "@/Resources/Job/Services/JobServices";
 import { NotificationServiceInstance } from "@/Resources/Notification/Services/NotificationServices";
+import { OrganizationServiceInstance } from "@/Resources/Organization/Services/OrganizationServices";
 import { ProfileServiceInstance } from "@/Resources/Profile/Services/ProfileServices";
 import { ProposalServiceInstance } from "@/Resources/Proposal/Services/ProposalServices";
 import { SavedOpportunityServiceInstance } from "@/Resources/SavedOpportunity/Services/SavedOpportunityServices";
@@ -153,6 +154,12 @@ export default function DashboardPage() {
     enabled: isAdmin,
   });
 
+  const orgsQuery = useQuery({
+    queryKey: ["organizations", "admin-summary"],
+    queryFn: () => OrganizationServiceInstance.list({ page: 1, limit: 1 }),
+    enabled: isAdmin,
+  });
+
   const account = accountQuery.data?.user;
   const displayName = account?.fullName?.trim() || user?.email || "there";
 
@@ -173,6 +180,27 @@ export default function DashboardPage() {
             </p>
           </div>
           <div className="flex flex-wrap gap-2">
+            {isEmployer && (
+              <>
+                <Link
+                  href="/employer/jobs/new"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-auth-amber px-5 text-sm font-semibold text-auth-green transition hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-green"
+                >
+                  + Post a job
+                </Link>
+                <Link
+                  href="/employer/projects/new"
+                  className={primaryButtonClass}
+                >
+                  + Post a project
+                </Link>
+              </>
+            )}
+            {isAdmin && (
+              <Link href="/admin" className={primaryButtonClass}>
+                Admin dashboard
+              </Link>
+            )}
             {hasProfile && userId && (
               <Link href={`/profiles/${userId}`} className={primaryButtonClass}>
                 View public profile
@@ -246,6 +274,7 @@ export default function DashboardPage() {
                   ? "…"
                   : String(applicationsQuery.data?.total ?? 0)
               }
+              href="/applications"
             />
           )}
           {isJobSeeker && (
@@ -256,6 +285,7 @@ export default function DashboardPage() {
                   ? "…"
                   : String(proposalsQuery.data?.length ?? 0)
               }
+              href="/proposals"
             />
           )}
           {(isJobSeeker || isEmployer) && (
@@ -266,6 +296,7 @@ export default function DashboardPage() {
                   ? "…"
                   : String(engagementsQuery.data?.length ?? 0)
               }
+              href="/engagements"
             />
           )}
           {isEmployer && (
@@ -274,6 +305,7 @@ export default function DashboardPage() {
               value={
                 jobsQuery.isLoading ? "…" : String(jobsQuery.data?.length ?? 0)
               }
+              href="/employer/jobs"
             />
           )}
           {isAdmin && (
@@ -285,6 +317,17 @@ export default function DashboardPage() {
                   : String(usersQuery.data?.meta.total ?? 0)
               }
               href="/admin/users"
+            />
+          )}
+          {isAdmin && (
+            <StatCard
+              label="Organizations"
+              value={
+                orgsQuery.isLoading
+                  ? "…"
+                  : String(orgsQuery.data?.total ?? 0)
+              }
+              href="/admin/organizations"
             />
           )}
         </section>
@@ -428,13 +471,28 @@ export default function DashboardPage() {
                 {isAdmin ? "Administration" : "Your activity"}
               </h2>
               {isAdmin && (
-                <div className="mt-4 space-y-3">
+                <div className="mt-4 space-y-4">
                   <p className={mutedText}>
-                    Manage accounts, roles, and access from user management.
+                    Review organization verification requests, approve new
+                    organizations, and manage user accounts and roles.
                   </p>
-                  <Link href="/admin/users" className={primaryButtonClass}>
-                    Manage users
-                  </Link>
+                  <div className="flex flex-wrap gap-2.5">
+                    <Link href="/admin" className={primaryButtonClass}>
+                      Admin dashboard
+                    </Link>
+                    <Link
+                      href="/admin/organizations"
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-auth-green/20 bg-white px-5 text-sm font-semibold text-auth-green transition hover:bg-auth-green/5"
+                    >
+                      Approve &amp; verify organizations
+                    </Link>
+                    <Link
+                      href="/admin/users"
+                      className="inline-flex h-10 items-center justify-center rounded-full border border-auth-green/20 bg-white px-5 text-sm font-semibold text-auth-green transition hover:bg-auth-green/5"
+                    >
+                      Manage users
+                    </Link>
+                  </div>
                 </div>
               )}
 
@@ -587,9 +645,45 @@ export default function DashboardPage() {
               Browse projects
             </Link>
             {isEmployer && (
-              <Link href="/employer/projects" className={primaryButtonClass}>
-                My projects
-              </Link>
+              <>
+                <Link
+                  href="/employer/jobs/new"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-auth-amber px-5 text-sm font-semibold text-auth-green transition hover:opacity-90"
+                >
+                  + Post a job
+                </Link>
+                <Link
+                  href="/employer/projects/new"
+                  className="inline-flex h-10 items-center justify-center rounded-full bg-auth-amber px-5 text-sm font-semibold text-auth-green transition hover:opacity-90"
+                >
+                  + Post a project
+                </Link>
+                <Link href="/employer/jobs" className={primaryButtonClass}>
+                  My jobs
+                </Link>
+                <Link href="/employer/projects" className={primaryButtonClass}>
+                  My projects
+                </Link>
+                <Link
+                  href="/employer/organizations"
+                  className={primaryButtonClass}
+                >
+                  My organizations
+                </Link>
+              </>
+            )}
+            {isAdmin && (
+              <>
+                <Link href="/admin" className={primaryButtonClass}>
+                  Admin dashboard
+                </Link>
+                <Link
+                  href="/admin/organizations"
+                  className={primaryButtonClass}
+                >
+                  Organization verification
+                </Link>
+              </>
             )}
             <Link href="/account" className={primaryButtonClass}>
               Account settings
