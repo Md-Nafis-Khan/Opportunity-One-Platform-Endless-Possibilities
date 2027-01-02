@@ -7,11 +7,24 @@ export type ApplicationStatus =
   | "REJECTED"
   | "WITHDRAWN";
 
+export type EmployerApplicationStatus = "REVIEWING" | "ACCEPTED" | "REJECTED";
+
 export type ApplicationJobSummary = {
   id: string;
+  organizationId?: string;
   title: string;
   status?: string;
   location?: string | null;
+};
+
+export type ApplicationStatusHistoryItem = {
+  id: string;
+  applicationId: string;
+  fromStatus: ApplicationStatus | null;
+  toStatus: ApplicationStatus;
+  changedBy: string;
+  note: string | null;
+  createdAt: string;
 };
 
 export type ApplicationItem = {
@@ -25,6 +38,7 @@ export type ApplicationItem = {
   createdAt: string;
   updatedAt: string;
   job?: ApplicationJobSummary;
+  statusHistory?: ApplicationStatusHistoryItem[];
 };
 
 export type MyApplicationsResponse = {
@@ -41,7 +55,28 @@ export type ApplicationQuery = {
   status?: ApplicationStatus;
 };
 
+export type CreateApplicationPayload = {
+  resumeUrl: string;
+  coverLetter: string;
+};
+
+export type UpdateApplicationStatusPayload = {
+  status: EmployerApplicationStatus;
+  note?: string;
+};
+
 class ApplicationApi {
+  async apply(
+    jobId: string,
+    payload: CreateApplicationPayload,
+  ): Promise<ApplicationItem> {
+    return getAxios<ApplicationItem>({
+      url: `/jobs/${jobId}/applications`,
+      method: "POST",
+      data: payload,
+    });
+  }
+
   async getMyApplications(
     params: ApplicationQuery = {},
   ): Promise<MyApplicationsResponse> {
@@ -49,6 +84,44 @@ class ApplicationApi {
       url: "/applications/me",
       params,
       method: "GET",
+    });
+  }
+
+  async getByJob(
+    jobId: string,
+    params: ApplicationQuery = {},
+  ): Promise<MyApplicationsResponse> {
+    return getAxios<MyApplicationsResponse>({
+      url: `/jobs/${jobId}/applications`,
+      params,
+      method: "GET",
+    });
+  }
+
+  async getById(id: string): Promise<ApplicationItem> {
+    return getAxios<ApplicationItem>({
+      url: `/applications/${id}`,
+      method: "GET",
+    });
+  }
+
+  async updateStatus(
+    id: string,
+    payload: UpdateApplicationStatusPayload,
+  ): Promise<ApplicationItem> {
+    return getAxios<ApplicationItem>({
+      url: `/applications/${id}/status`,
+      method: "PATCH",
+      data: payload,
+    });
+  }
+
+  async withdraw(
+    id: string,
+  ): Promise<{ id: string; status: ApplicationStatus; message?: string }> {
+    return getAxios<{ id: string; status: ApplicationStatus; message?: string }>({
+      url: `/applications/${id}`,
+      method: "DELETE",
     });
   }
 }
