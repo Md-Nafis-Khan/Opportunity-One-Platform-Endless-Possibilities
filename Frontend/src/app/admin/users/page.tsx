@@ -1,10 +1,10 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import toast from "react-hot-toast";
 
-import { RequireAuth } from "@/components/auth/require-auth";
 import { logout, redirectToLogin } from "@/helpers/authHelper";
 import { getApiErrorMessage, getApiErrorStatus } from "@/lib/api-error";
 import { roleLabel, USER_ROLES, type UserRole } from "@/lib/account";
@@ -21,14 +21,6 @@ type EditDraft = {
 };
 
 export default function UserManagementPage() {
-  return (
-    <RequireAuth roles={["ADMIN"]}>
-      <UserManagementContent />
-    </RequireAuth>
-  );
-}
-
-function UserManagementContent() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
@@ -202,7 +194,12 @@ function UserManagementContent() {
                   {users.map((item) => (
                     <tr key={item.id} className="hover:bg-auth-paper/60">
                       <td className="px-5 py-4 font-medium text-auth-ink">
-                        {item.fullName}
+                        <Link
+                          href={`/admin/users/${item.id}`}
+                          className="underline-offset-4 hover:text-auth-green hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-green"
+                        >
+                          {item.fullName}
+                        </Link>
                       </td>
                       <td className="px-5 py-4 text-auth-muted">
                         {item.email}
@@ -224,6 +221,12 @@ function UserManagementContent() {
                         </span>
                       </td>
                       <td className="px-5 py-4 text-right">
+                        <Link
+                          href={`/admin/users/${item.id}`}
+                          className="rounded-lg px-3 py-1.5 text-xs font-semibold text-auth-green transition hover:bg-auth-green/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-auth-green"
+                        >
+                          View
+                        </Link>
                         <button
                           type="button"
                           onClick={() => openEdit(item)}

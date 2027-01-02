@@ -6,7 +6,6 @@ import { FaqSection } from "@/components/home/faq-section";
 import { HomeSearchCard } from "@/components/home/home-search-card";
 import { HomeStatsCard } from "@/components/home/home-stats-card";
 import { HowItWorksSection } from "@/components/home/how-it-works-section";
-import { SiteFooter } from "@/components/layout/site-footer";
 import { LatestJobsSection } from "@/components/home/latest-jobs-section";
 import { OrganizationsOnBoardSection } from "@/components/home/organizations-on-board-section";
 import { formatBoardCount, getHomeBoardData } from "@/lib/home-stats";
@@ -128,7 +127,6 @@ export default async function Homepage() {
         <HowItWorksSection />
         <FaqSection />
       </main>
-      <SiteFooter />
     </>
   );
 }

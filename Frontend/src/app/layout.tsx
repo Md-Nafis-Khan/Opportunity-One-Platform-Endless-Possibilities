@@ -3,6 +3,7 @@ import "./globals.css";
 import PublicLayout from "@/app/PublicLayout/Layout";
 import Navbar from "@/components/Navbar";
 import { Suspense } from "react";
+import { SiteFooter } from "@/components/layout/site-footer";
 
 
 export const metadata: Metadata = {
@@ -28,6 +29,9 @@ export default function RootLayout({
             <Navbar />
           </Suspense>
           {children}
+          <Suspense fallback={<div className="h-[72px] bg-nav-green lg:h-24" />}>
+            <SiteFooter />
+          </Suspense>
         </PublicLayout>
       </body>
     </html>

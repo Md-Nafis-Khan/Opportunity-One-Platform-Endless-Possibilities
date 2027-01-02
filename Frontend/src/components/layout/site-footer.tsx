@@ -1,5 +1,7 @@
 import { Mail, MapPin, Phone } from "lucide-react";
 import Link from "next/link";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
 import { HomeAmberDotIcon } from "@/components/home/home-icons";
 
@@ -108,8 +110,12 @@ function FooterLinkGroup({
   );
 }
 
+async function FooterYear() {
+  await connection();
+  return <>{new Date().getFullYear()}</>;
+}
+
 export function SiteFooter() {
-  const year = new Date().getFullYear();
 
   return (
     <footer className="w-full border-t border-auth-amber/30 bg-auth-green font-auth-body text-auth-paper">
@@ -207,7 +213,13 @@ export function SiteFooter() {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-white/10 pt-6 text-[11px] leading-4 text-white/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {year} Opportunity. All rights reserved.</p>
+          <p>
+            ©{" "}
+            <Suspense fallback={null}>
+              <FooterYear />
+            </Suspense>{" "}
+            Opportunity. All rights reserved.
+          </p>
           <p>One platform, endless possibilities.</p>
         </div>
       </div>

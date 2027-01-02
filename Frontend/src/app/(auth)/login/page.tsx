@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AuthLogo } from "@/components/auth/auth-logo";
 import { LoginForm } from "@/components/auth/login-form";
+import { fetchJson, formatBoardCount } from "@/lib/home-stats";
 import {
   ArrowUpRightIcon,
   BriefcaseIcon,
@@ -17,16 +18,68 @@ export const metadata: Metadata = {
     "Log in to your Opportunity account to find jobs, apply and send proposals.",
 };
 
-const panelStats = [
-  { label: "9 open jobs", Icon: BriefcaseIcon },
-  { label: "5 project briefs", Icon: UsersIcon },
-  { label: "Verified organizations", Icon: BuildingIcon },
-];
+export const instant = false;
 
 const photoOverlay =
   "linear-gradient(180deg, rgba(22, 53, 42, 0.2) 0%, rgba(22, 53, 42, 0.4) 55%, rgba(22, 53, 42, 0.6) 100%)";
 
-export default function LoginPage() {
+function readBoardTotal(body: unknown): number | null {
+  if (typeof body !== "object" || body === null) return null;
+  const record = body as Record<string, unknown>;
+  if (typeof record.total === "number" && record.total >= 0) {
+    return Math.trunc(record.total);
+  }
+  const meta = record.meta;
+  if (typeof meta === "object" && meta !== null) {
+    const total = (meta as Record<string, unknown>).total;
+    if (typeof total === "number" && total >= 0) return Math.trunc(total);
+  }
+  return null;
+}
+
+function statLabel(
+  count: number,
+  singular: string,
+  plural: string,
+): string {
+  return `${formatBoardCount(count)} ${count === 1 ? singular : plural}`;
+}
+
+export default async function LoginPage() {
+  const [jobsBody, projectsBody, organizationsBody] = await Promise.all([
+    fetchJson("/jobs?page=1&limit=1"),
+    fetchJson("/projects?page=1&limit=1&status=OPEN"),
+    fetchJson("/organizations/board?limit=1"),
+  ]);
+
+  const openJobs = readBoardTotal(jobsBody);
+  const openBriefs = readBoardTotal(projectsBody);
+  const organizations = readBoardTotal(organizationsBody);
+
+  const panelStats = [
+    openJobs !== null
+      ? {
+          label: statLabel(openJobs, "open job", "open jobs"),
+          Icon: BriefcaseIcon,
+        }
+      : null,
+    openBriefs !== null
+      ? {
+          label: statLabel(openBriefs, "open brief", "open briefs"),
+          Icon: UsersIcon,
+        }
+      : null,
+    organizations !== null
+      ? {
+          label: statLabel(
+            organizations,
+            "organization on the board",
+            "organizations on the board",
+          ),
+          Icon: BuildingIcon,
+        }
+      : null,
+  ].filter((stat) => stat !== null);
   return (
     <main className="min-h-svh bg-auth-paper font-auth-body text-auth-ink lg:grid lg:min-h-svh lg:grid-cols-2">
       <aside

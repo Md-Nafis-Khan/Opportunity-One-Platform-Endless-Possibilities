@@ -60,27 +60,6 @@ export default function SignupPage() {
             style={{ background: desktopPhotoOverlay }}
           />
 
-          <div className="absolute bottom-5 left-5 flex w-[236px] flex-col gap-[5px] rounded-[14px] bg-white p-[14px] shadow-[0px_10px_28px_0px_#12241c2e]">
-            <div className="flex items-center gap-2">
-              <span
-                aria-hidden="true"
-                className="size-[7px] shrink-0 rounded-full bg-[#4c7a5e]"
-              />
-              <span className="text-[12px] font-semibold leading-[17px] text-auth-ink">
-                Profile preview
-              </span>
-            </div>
-            <p className="text-[12px] font-medium leading-[17px] text-auth-ink">
-              Mark Johnson
-            </p>
-            <p className="text-[11px] leading-4 text-auth-muted">
-              Product Designer · Remote
-            </p>
-            <span className="w-fit rounded-full bg-[#e9a63c29] px-2 py-[3px] text-[10px] font-medium leading-[14px] text-[#6b4a12]">
-              Open to work
-            </span>
-          </div>
-
           <div className="absolute right-5 top-5 flex w-[150px] flex-col gap-[2px] rounded-xl bg-[#16352ae0] px-[14px] py-3">
             <p className="font-auth-display text-[18px] font-bold leading-6 text-white">
               2 min

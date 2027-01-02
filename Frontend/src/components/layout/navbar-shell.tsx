@@ -11,6 +11,7 @@ import {
   LogOutIcon,
   MenuIcon,
 } from "@/components/layout/navbar-icons";
+import { NotificationBell } from "@/components/layout/notification-bell";
 import { logout as clearAuthSession } from "@/helpers/authHelper";
 import { roleLabel, type SessionUser } from "@/lib/account";
 import { cn } from "@/lib/utils";
@@ -112,12 +113,27 @@ export function NavbarShell({ user }: NavbarShellProps) {
   const mobileButtonRef = useRef<HTMLButtonElement>(null);
   const [accountOpen, setAccountOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Only the visible (desktop or mobile) bell may own the open panel;
+  // the CSS-hidden instance must stay closed or its outside-click handler
+  // closes the panel on pointerdown before click navigation can fire.
+  const [bellOpenFor, setBellOpenFor] = useState<"desktop" | "mobile" | null>(
+    null,
+  );
   const [lastPathname, setLastPathname] = useState(pathname);
 
   if (pathname !== lastPathname) {
     setLastPathname(pathname);
     setAccountOpen(false);
     setMobileOpen(false);
+    setBellOpenFor(null);
+  }
+
+  function handleBellOpenChange(slot: "desktop" | "mobile", next: boolean) {
+    setBellOpenFor(next ? slot : null);
+    if (next) {
+      setAccountOpen(false);
+      setMobileOpen(false);
+    }
   }
 
   useEffect(() => {
@@ -127,6 +143,7 @@ export function NavbarShell({ user }: NavbarShellProps) {
       if (!headerRef.current?.contains(event.target as Node)) {
         setAccountOpen(false);
         setMobileOpen(false);
+        setBellOpenFor(null);
       }
     }
 
@@ -152,6 +169,7 @@ export function NavbarShell({ user }: NavbarShellProps) {
   useEffect(() => {
     const desktop = window.matchMedia("(min-width: 1024px)");
     function handleChange(event: MediaQueryListEvent) {
+      setBellOpenFor(null);
       if (event.matches) {
         setMobileOpen(false);
       } else {
@@ -166,6 +184,7 @@ export function NavbarShell({ user }: NavbarShellProps) {
   function closeMenus() {
     setAccountOpen(false);
     setMobileOpen(false);
+    setBellOpenFor(null);
   }
 
   function handleLogout() {
@@ -216,14 +235,28 @@ export function NavbarShell({ user }: NavbarShellProps) {
 
           <div className="hidden shrink-0 items-center gap-5 lg:flex">
             {user ? (
-              <div className="relative">
+              <>
+                <NotificationBell
+                  unreadCount={unreadCount}
+                  open={bellOpenFor === "desktop"}
+                  onOpenChange={(next) =>
+                    handleBellOpenChange("desktop", next)
+                  }
+                  idPrefix="desktop"
+                  className="hidden lg:block"
+                />
+                <div className="relative">
                 <button
                   ref={accountButtonRef}
                   type="button"
                   aria-haspopup="menu"
                   aria-expanded={accountOpen}
                   aria-controls="account-menu"
-                  onClick={() => setAccountOpen((open) => !open)}
+                  onClick={() => {
+                    setBellOpenFor(null);
+                    setMobileOpen(false);
+                    setAccountOpen((open) => !open);
+                  }}
                   className="flex h-11 items-center gap-2.5 rounded-full border border-white/15 bg-white/[0.06] pl-1.5 pr-3 text-left text-white transition-colors hover:bg-white/[0.12] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-nav-amber"
                 >
                   <Avatar user={user} />
@@ -315,7 +348,8 @@ export function NavbarShell({ user }: NavbarShellProps) {
                     </button>
                   </div>
                 )}
-              </div>
+                </div>
+              </>
             ) : (
               <>
                 <Link
@@ -334,24 +368,37 @@ export function NavbarShell({ user }: NavbarShellProps) {
             )}
           </div>
 
-          <button
-            ref={mobileButtonRef}
-            type="button"
-            aria-label={mobileOpen ? "Close menu" : "Open menu"}
-            aria-expanded={mobileOpen}
-            aria-controls="mobile-navigation"
-            onClick={() => {
-              setMobileOpen((open) => !open);
-              setAccountOpen(false);
-            }}
-            className="-mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white lg:hidden"
-          >
-            {mobileOpen ? (
-              <CloseIcon className="size-6" />
-            ) : (
-              <MenuIcon className="size-6" />
+          <div className="flex shrink-0 items-center gap-1 lg:hidden">
+            {user && (
+              <NotificationBell
+                unreadCount={unreadCount}
+                open={bellOpenFor === "mobile"}
+                onOpenChange={(next) =>
+                  handleBellOpenChange("mobile", next)
+                }
+                idPrefix="mobile"
+              />
             )}
-          </button>
+            <button
+              ref={mobileButtonRef}
+              type="button"
+              aria-label={mobileOpen ? "Close menu" : "Open menu"}
+              aria-expanded={mobileOpen}
+              aria-controls="mobile-navigation"
+              onClick={() => {
+                setBellOpenFor(null);
+                setMobileOpen((open) => !open);
+                setAccountOpen(false);
+              }}
+              className="-mr-2.5 flex size-11 shrink-0 items-center justify-center rounded-xl text-white transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {mobileOpen ? (
+                <CloseIcon className="size-6" />
+              ) : (
+                <MenuIcon className="size-6" />
+              )}
+            </button>
+          </div>
         </div>
       </div>
 
