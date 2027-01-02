@@ -1,6 +1,6 @@
 "use client";
 
-import { authClient } from "@/lib/auth-client";
+import { useAuthSession } from "@/hooks/use-auth-session";
 import { WithdrawProposalButton } from "../../_components/withdraw-proposal-button";
 
 interface ProposalWithdrawalControlProps {
@@ -14,15 +14,13 @@ export default function ProposalWithdrawalControl({
   applicantId,
   status,
 }: ProposalWithdrawalControlProps) {
-  const { data: session, isPending } = authClient.useSession();
+  const { user, isReady } = useAuthSession();
 
-  if (isPending || status !== "SUBMITTED" || !applicantId) {
+  if (!isReady || status !== "SUBMITTED" || !applicantId) {
     return null;
   }
 
-  const currentUserId = session?.user?.id;
-
-  if (!currentUserId || currentUserId !== applicantId) {
+  if (!user || user.id !== applicantId) {
     return null;
   }
 

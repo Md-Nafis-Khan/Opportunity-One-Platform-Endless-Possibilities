@@ -3,7 +3,7 @@ import Link from "next/link";
 import { CalendarDays, UserRound } from "lucide-react";
 
 import type { Project } from "@/lib/project.types";
-
+import { SaveOpportunityButton } from "@/components/saved-opportunities/save-opportunity-button";
 interface ProjectCardProps {
   project: Project;
 }
@@ -44,6 +44,7 @@ function formatDate(date?: string | null): string {
 
 export default function ProjectCard({ project }: ProjectCardProps) {
   const isHourly = project.projectType === "HOURLY";
+  const isOpen = project.status === "OPEN";
 
   return (
     <article className="rounded-2xl border border-border bg-white p-5 transition hover:border-primary/40 hover:shadow-md sm:p-6">
@@ -102,7 +103,14 @@ export default function ProjectCard({ project }: ProjectCardProps) {
         </div>
       </div>
 
-      <div className="mt-5 flex justify-end">
+      <div className="mt-5 flex flex-wrap items-center justify-end gap-3">
+        <SaveOpportunityButton
+          targetType="PROJECT"
+          targetId={project.id}
+          variant="small"
+          disabled={!isOpen}
+        />
+
         <Link
           href={`/projects/${project.id}`}
           className="text-sm font-semibold text-primary transition hover:underline"
